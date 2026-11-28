@@ -283,29 +283,22 @@ def register_api_routes() -> None:
             )
         return FileResponse(catalog_path, media_type="text/html")
 
-    @app.get("/mosaic-planner-{lang}")
-    def mosaic_planner_page(lang: str):
-        """Serves the Milky Way mosaic planner the same way /catalog
-        serves catalog.html above - same-origin with /api/*, secure-
-        context geolocation on mobile, etc. Uses _bundled_path().
+    # The Milky Way mosaic planner and the combined programs page are pages of
+    # the app itself (shell, i18n through t(), the language of a link in
+    # ?lang=), not two standalone HTML copies per language any more.
+    from components.mosaic_planner import register_mosaic_planner
+    from components.program_schedule import register_program_schedule
 
-        {lang} is "fr" or "en" (user-requested Sep 2026: no real i18n
-        system in this standalone file yet - just two full copies, one
-        per language, picked by whichever link the caller used - see
-        pages/programs.py's own link, which picks the URL from
-        components.i18n.get_language()). Any other value falls back to
-        "fr" rather than 404ing, so a stray/old link still resolves to
-        SOMETHING rather than a dead page.
-        """
-        if lang not in ("fr", "en"):
-            lang = "en"  # other languages: the English page
-        planner_path = _bundled_path(f"milky_way_mosaic_planner_{lang}.html")
-        if not planner_path.exists():
-            return JSONResponse(
-                {"error": f"milky_way_mosaic_planner_{lang}.html not found at {planner_path} - place the mosaic planner HTML file there."},
-                status_code=404,
-            )
-        return FileResponse(planner_path, media_type="text/html")
+    register_mosaic_planner()
+    register_program_schedule()
+
+    @app.get("/mosaic-planner-{lang}", include_in_schema=False)
+    def mosaic_planner_legacy(lang: str):
+        """The former /mosaic-planner-fr and -en links keep working (README,
+        bookmarks): redirected to the page, in the language of the link."""
+        from urllib.parse import urlencode
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/mosaic-planner?" + urlencode({"lang": lang}), status_code=302)
 
     @app.get("/api/dwarfs")
     def api_dwarfs():
@@ -367,31 +360,18 @@ def register_api_routes() -> None:
                 print(f"[open-page] front: {e}")
         return {"shown": shown}
 
-    @app.get("/Program-{lang}")
-    @app.get("/Program-{lang}/{dwarf_uid}")
-    def program_page(lang: str, dwarf_uid: str | None = None):
-        """Serves the combined "local programs + native on-device
-        schedule" page (program_fr.html / program_en.html) the same way
-        /mosaic-planner-{lang} serves its own two language copies -
-        user-requested Sep 2026: one page, per device, showing
-        everything scheduled for it regardless of whether it was
-        created by astro_dwarf_session itself or by the official Dwarf
-        app; {lang} picks the language ("fr"/"en", falling back to
-        "fr" for anything else - same reasoning as mosaic_planner_page()
-        above: no real i18n system in these standalone files yet, just
-        two full copies). {dwarf_uid} is only used client-side (each
-        page parses window.location.pathname to preselect the device in
-        its combo) - this route itself always serves the same static
-        file for a given {lang}."""
-        if lang not in ("fr", "en"):
-            lang = "en"  # other languages: the English page
-        program_path = _bundled_path(f"program_{lang}.html")
-        if not program_path.exists():
-            return JSONResponse(
-                {"error": f"program_{lang}.html not found at {program_path} - place it there."},
-                status_code=404,
-            )
-        return FileResponse(program_path, media_type="text/html")
+    @app.get("/Program-{lang}", include_in_schema=False)
+    @app.get("/Program-{lang}/{dwarf_uid}", include_in_schema=False)
+    def program_page_legacy(lang: str, dwarf_uid: str | None = None):
+        """The former /Program-fr/<dwarf_uid> links (plan_target.html, Dwarfium
+        Scope Archive, bookmarks) keep working: redirected to the page, with
+        the language and the Dwarf of the link."""
+        from urllib.parse import urlencode
+        from fastapi.responses import RedirectResponse
+        query = {"lang": lang}
+        if dwarf_uid:
+            query["dwarf_uid"] = dwarf_uid
+        return RedirectResponse("/program-schedule?" + urlencode(query), status_code=302)
 
     @app.get("/plan-target")
     def plan_target_page():

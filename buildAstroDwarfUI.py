@@ -77,6 +77,16 @@ for _html in _project_htmls:
     else:
         print(f"Warning: {_html} not found - its page will be unavailable in the built exe.")
 
+# The Milky Way mosaic planner and the combined programs page are pages of the
+# app (components/mosaic_planner.py, components/program_schedule.py): their one
+# HTML each, texts through the locale files, read from assets/ of the bundle.
+for _page in ("mosaic_planner", "program_schedule"):
+    _asset = Path("assets") / f"{_page}.html"
+    if _asset.exists():
+        extra_data.append(f"{_asset}{sep}assets")
+    else:
+        print(f"Warning: {_asset} not found - its page will be unavailable in the built exe.")
+
 # js/ is mounted by app.mount("/js") from _bundled_path("") / "js"
 # (app.js, dwarf-scheduler.js, renderMosaic_dwarf.js, ...)
 if Path("js").is_dir():

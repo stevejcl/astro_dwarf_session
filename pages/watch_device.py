@@ -47,6 +47,7 @@ from dwarf_python_api.lib.dwarf_session import get_manager
 from dwarf_python_api.lib.dwarf_session_socket import get_client_status
 from dwarf_python_api.lib.dwarf_utils import perform_read_camera_params_http_v3
 
+from components.camera_stream import build_camera_stream_section
 from components.live_view import build_stacked_preview
 from components.camera_settings import ir_filter_display_label
 from components import current_activity, device_task, scheduler_runner
@@ -185,18 +186,30 @@ def build_watch_device_page() -> None:
 
             banner_col = ui.column().classes("w-full")
 
-            if session.is_connected:
-                # Camera preview + RTSP embed: reused verbatim, no
-                # capture controls of any kind inside it. show_links=
-                # False (user-requested Sep 2026) - the RTSP-URL-to-copy
-                # block below the preview is for opening the stream in
-                # an external player from the control app, not useful
-                # to a read-only spectator here.
-                #
-                # The stacked image, not the stream (user-asked Oct 2026,
-                # issue #164), as adjusted from the control app - a click
-                # opens the full-screen view with the session's info
-                build_stacked_preview(session, f"/watch/{dwarf_uid}/live")
+            # The image: the stacked one while a capture runs (user-asked Oct
+            # 2026, issue #164 - as adjusted from the control app, a click
+            # opens the full-screen view with the session's info), the live
+            # view when nothing is captured (user-reported Nov 2026: "No
+            # stacked image yet" outside a session). Rebuilt by _refresh()
+            # when the capture starts or ends. The live view is the control
+            # page's camera section, no capture controls inside it; show_links=
+            # False (user-requested Sep 2026): the RTSP-URL-to-copy block is
+            # for opening the stream in an external player, not useful to a
+            # read-only spectator here.
+            preview_col = ui.column().classes("w-full gap-1")
+            preview_mode: list[str | None] = [None]
+
+            def _sync_preview(capturing: bool) -> None:
+                mode = "stacked" if capturing else "live"
+                if preview_mode[0] == mode:
+                    return
+                preview_mode[0] = mode
+                preview_col.clear()
+                with preview_col:
+                    if mode == "stacked":
+                        build_stacked_preview(session, f"/watch/{dwarf_uid}/live")
+                    else:
+                        build_camera_stream_section(session, show_links=False)
 
             # ui.grid(), not ui.row() (user-reported Sep 2026: cards
             # still weren't matching heights within a row despite
@@ -248,6 +261,8 @@ def build_watch_device_page() -> None:
                 connected_label.text = t("connected") if session.is_connected else t("disconnected")
 
                 if not session.is_connected:
+                    preview_mode[0] = None
+                    preview_col.clear()
                     for col in (
                         banner_col,
                         battery_metric, temperature_metric,
@@ -259,6 +274,7 @@ def build_watch_device_page() -> None:
 
                 status = get_client_status(session)
                 full_status = status.get("fullStatus", {})
+                _sync_preview(bool(_capture_kind(full_status)) or scheduler_runner.is_running(dwarf_uid))
 
                 for col, label, key, unit in (
                     (battery_metric, t("battery"), "BatteryLevelDwarf", "%"),

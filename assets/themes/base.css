@@ -84,3 +84,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+/* Camera settings hidden (not connected, program running): its column goes
+   too, otherwise the empty block still takes its gap */
+.ads-stage-side:has(> .ads-panel.hidden) { display: none; }

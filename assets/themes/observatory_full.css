@@ -1,0 +1,15 @@
+/* theme-name: Observatory (full width) */
+/* extends: observatory */
+/* Observatory over the whole window: no maximum width, nothing at the sides -
+   the banner and the panels run edge to edge. */
+.nicegui-content { padding-left: 0 !important; padding-right: 0 !important; }
+.ads-page { max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+.ads-banner { border-radius: 0; }
+.ads-panel, .ads-pageheader, .ads-devcard, .ads-page .q-card, .ads-page .q-tab-panels, .ads-page .q-expansion-item {
+  border-radius: 0; border-left: 0; border-right: 0;
+}
+/* what is not a panel keeps a little air from the window's edge */
+.ads-page > :not(.ads-banner):not(.ads-panel):not(.ads-stage):not(.ads-pageheader):not(.ads-instruments):not(.q-btn) {
+  /* (a button keeps its own size: only its margin) */
+  margin-left: 1rem; margin-right: 1rem; width: calc(100% - 2rem) !important;
+}

@@ -2,6 +2,9 @@
 on top of assets/themes/base.css (the structure every theme shares).
 
   - the first line of a theme file names it:  /* theme-name: Observatory */
+  - a theme can build on another: /* extends: observatory */ (second line or
+    anywhere in the first 300 characters) loads that theme first, the file
+    then only holds what it changes
   - a file dropped in assets/themes/ (next to the exe too) is a new theme,
     offered by the theme button of the dashboard - no code change
   - the choice is kept per browser, like the light / dark mode
@@ -28,6 +31,7 @@ from components.i18n import t
 DEFAULT_THEME = "minimal"
 _BASE = "base"
 _NAME = re.compile(r"/\*\s*theme-name:\s*(.+?)\s*\*/")
+_EXTENDS = re.compile(r"/\*\s*extends:\s*([\w-]+)\s*\*/")
 
 
 def _theme_dirs() -> list[Path]:
@@ -51,6 +55,17 @@ def _read(theme_id: str) -> str | None:
             except OSError:
                 return None
     return None
+
+
+def _chain(theme_id: str) -> list[str]:
+    """The theme and the ones it extends, the farthest parent first."""
+    chain: list[str] = []
+    while theme_id and theme_id not in chain and len(chain) < 5:
+        chain.append(theme_id)
+        css = _read(theme_id) or ""
+        match = _EXTENDS.search(css[:300])
+        theme_id = match.group(1) if match else ""
+    return chain[::-1]
 
 
 def available_themes() -> dict[str, str]:
@@ -111,13 +126,16 @@ def apply_theme_css() -> None:
     base = _read(_BASE)
     if base:
         ui.add_css(base)
-    css = _read(theme)
-    if css:
-        ui.add_css(css)
-    # the banner picture of the theme, if it has one: assets/themes/<id>_banner.(webp|png|jpg|svg)
-    for ext in _PICTURES:
-        if _find_picture(f"{theme}_banner{ext}"):
-            ui.add_css(f":root {{ --ads-banner-image: url(/theme-files/{theme}_banner{ext}); }}")
+    chain = _chain(theme)
+    for theme_id in chain:
+        css = _read(theme_id)
+        if css:
+            ui.add_css(css)
+    # the banner picture of the theme (or of the theme it extends): assets/themes/<id>_banner.(webp|png|jpg|svg)
+    for theme_id in reversed(chain):
+        found = next((f"{theme_id}_banner{ext}" for ext in _PICTURES if _find_picture(f"{theme_id}_banner{ext}")), None)
+        if found:
+            ui.add_css(f":root {{ --ads-banner-image: url(/theme-files/{found}); }}")
             break
     ui.query("body").classes(f"ads-theme-{theme}")
 

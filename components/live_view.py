@@ -286,7 +286,15 @@ def _capture_folder(session, cam: int) -> str | None:
     if known and not known["folder"] and now - known["at"] < _FOLDER_RETRY_S:
         return None
     prefix = ("DWARF_RAW_TELE_", "DWARF_RAW_WIDE_")[1 if cam == 1 else 0]
-    oldest = (datetime.now() - timedelta(hours=_FOLDER_MAX_AGE_H)).strftime("%Y-%m-%d-%H-%M-%S")
+    # Only the last 12 hours while a capture runs (the previous night's folder
+    # must not be taken for the running one); with no capture, the newest one
+    # whatever its age - the last stacked image stays to be seen (user-reported
+    # Nov 2026: the watch page showed "no stacked image yet" outside a session)
+    status = _status(session)
+    capturing = bool(status.get("AstroCapture") or status.get("takePhotoStarted")
+                     or status.get("takeWidePhotoStarted") or scheduler_runner.is_running(uid))
+    oldest = ((datetime.now() - timedelta(hours=_FOLDER_MAX_AGE_H)).strftime("%Y-%m-%d-%H-%M-%S")
+              if capturing else "")
     best = _ftp_capture_folder(session.config.dwarf_ip, prefix, oldest)
     from dwarf_python_api.lib.dwarf_utils import perform_list_astro_sessions_http
 

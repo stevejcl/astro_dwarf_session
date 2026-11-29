@@ -18,6 +18,9 @@
     On a wide window the Dwarf page has two columns: the live view with the actions right under it on the left, the camera settings then the positioning on the right. The action buttons take as many columns as their panel allows, so their labels are no longer cut off.
     The other pages (Programs, Explorer, Settings, Pairing, Manual connection, Sites, Logs, Watch) get the same banner, the kicker above their title and, in Observatory, framed cards and tabs.
 
+  ### Fix
+    Watch page: the last stacked image stays shown when no capture is running (it showed "No stacked image yet" outside a session: only the last 12 hours were searched; the limit now applies only while a capture runs).
+
   ### Change
     Milky Way mosaic planner and combined programs page: pages of the app, the language in the link
     Both were standalone HTML pages, two full copies each (_fr and _en), opened in a new tab. They are now pages of the app (/mosaic-planner and /program-schedule): the same

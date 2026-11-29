@@ -15,6 +15,7 @@
     The Observatory theme also dresses the dashboard and the Dwarf page: a brand banner at the top (sky gradient with stars; a picture assets/themes/observatory_banner.webp -
     or .png / .jpg / .svg, named <theme id>_banner - is laid on its right side when the file exists), the page header as a panel with the application name above its title,
     tinted buttons, an accent line along the top of each device card and a ruled footer. Minimal shows none of it.
+    On a wide window the Dwarf page has two columns: the live view with the actions right under it on the left, the camera settings then the positioning on the right. The action buttons take as many columns as their panel allows, so their labels are no longer cut off.
     The other pages (Programs, Explorer, Settings, Pairing, Manual connection, Sites, Logs, Watch) get the same banner, the kicker above their title and, in Observatory, framed cards and tabs.
 
   ### Change

@@ -1009,25 +1009,35 @@ def build_session_page() -> None:
             # connection state, like the Program section below: a command
             # just fails gracefully (device_busy/command_failed
             # notification) if attempted while not actually connected.
+            # Two columns on a wide window - left: live view, then the actions
+            # under it; right: camera settings, then positioning. On a narrow
+            # one the two wrappers disappear (display: contents) and the
+            # blocks stack in this order: live view, camera settings,
+            # actions, positioning (assets/themes/base.css).
             with ui.element("div").classes("ads-stage"):
-                with ui.column().classes("ads-stage-main w-full gap-3"):
-                    if actions_session is not None:
-                        with section_panel("section_live_title", kicker_key="section_live_kicker", icon="videocam"):
-                            build_camera_stream_section(actions_session)
+                with ui.column().classes("ads-stage-left"):
+                    with ui.column().classes("ads-stage-main"):
+                        if actions_session is not None:
+                            with section_panel("section_live_title", kicker_key="section_live_kicker", icon="videocam"):
+                                build_camera_stream_section(actions_session)
 
-                with ui.column().classes("ads-stage-side w-full gap-3"):
-                    # Camera settings: a SEPARATE, non-auto-refreshing container
-                    # (see components/camera_settings.py's module docstring) -
-                    # rebuilt only right after a successful connect/reconnect,
-                    # via refresh_camera_settings() below, not on every 2s poll
-                    # tick like session_view. Its panel is hidden while not
-                    # connected (nothing to show) and while a program runs.
-                    with section_panel("camera_settings", icon="tune") as camera_settings_panel:
-                        camera_settings_container = ui.column().classes("w-full")
+                    with ui.column().classes("ads-stage-actions"):
+                        if actions_session is not None:
+                            with section_panel("section_actions_title", icon="smart_button"):
+                                build_actions_section(actions_session, refresh_session_view)
 
-                    if actions_session is not None:
-                        with section_panel("section_actions_title", icon="smart_button"):
-                            build_actions_section(actions_session, refresh_session_view)
+                with ui.column().classes("ads-stage-right"):
+                    with ui.column().classes("ads-stage-side"):
+                        # Camera settings: a SEPARATE, non-auto-refreshing container
+                        # (see components/camera_settings.py's module docstring) -
+                        # rebuilt only right after a successful connect/reconnect,
+                        # via refresh_camera_settings() below, not on every 2s poll
+                        # tick like session_view. Its panel is hidden while not
+                        # connected (nothing to show) and while a program runs.
+                        with section_panel("camera_settings", icon="tune") as camera_settings_panel:
+                            camera_settings_container = ui.column().classes("w-full")
+
+                    with ui.column().classes("ads-stage-position"):
                         with section_panel("section_position_title", icon="open_with"):
                             with ui.card().classes("w-full p-0"), ui.expansion(t("motor_pad_title"), icon="control_camera").classes("w-full"):
                                 build_motor_pad(actions_session)

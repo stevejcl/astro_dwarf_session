@@ -11,12 +11,42 @@
 .ads-panel-titles { min-width: 0; }
 .ads-panel-body { display: flex; flex-direction: column; gap: .75rem; width: 100%; min-width: 0; }
 
-/* Dwarf page: the live view first, the controls beside it when there is room,
-   under it otherwise (same order either way). */
-.ads-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-items: start; width: 100%; }
-.ads-stage-main, .ads-stage-side { display: flex; flex-direction: column; gap: .75rem; min-width: 0; width: 100%; }
+/* Dwarf page layout */
+.ads-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+    align-items: start;
+    width: 100%;
+}
+
+.ads-stage-main,
+.ads-stage-side,
+.ads-stage-actions,
+.ads-stage-position {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    min-width: 0;
+    width: 100%;
+}
+
+/* Narrow: the wrappers vanish, the blocks stack as live view, camera settings,
+   actions, positioning. */
+.ads-stage-left, .ads-stage-right { display: contents; }
+.ads-stage-main { order: 1; }
+.ads-stage-side { order: 2; }
+.ads-stage-actions { order: 3; }
+.ads-stage-position { order: 4; }
+
+/* Wide: left column = live view then the actions right under it; right column =
+   camera settings then positioning. Each column is as tall as its own content,
+   so tall camera settings never push the actions away from the image. */
 @container adspage (min-width: 820px) {
-  .ads-stage { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+    .ads-stage { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+    .ads-stage-left, .ads-stage-right {
+        display: flex; flex-direction: column; gap: .75rem; min-width: 0; width: 100%;
+    }
 }
 
 /* The four instruments (battery, temperature, free / total storage) */
@@ -25,3 +55,32 @@
 /* Decoration a theme opts into (hidden unless the theme shows it) */
 .ads-banner { display: none; }
 .ads-kicker { display: none; }
+
+/* Actions panel adapts to its available width */
+.ads-stage-actions {
+    container-type: inline-size;
+    container-name: actions-panel;
+}
+
+/* The action buttons: as many columns as the panel's own width allows (not
+   the window's), so the labels are not cut off */
+.ads-action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+    gap: .25rem;
+}
+
+.ads-action-btn {
+    min-width: 0;
+}
+
+.ads-action-btn .q-btn__content {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.ads-action-btn .block {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

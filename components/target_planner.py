@@ -23,6 +23,101 @@ from components.sky_altitude import compass_index, compute_night_plan
 _TYPE_CATEGORIES = ("galaxies", "nebulae", "clusters", "stars")
 
 
+# --- "Pick from catalog": columns that follow the DIALOG's width ----------
+# The columns used to be hidden with Quasar's gt-xs / gt-sm classes, which
+# test the width of the browser WINDOW: Constellation and Size only appeared
+# above ~1070 px of window, and Mag vanished on a phone, although the dialog
+# (max 1024 px) often had the room. They now follow the width of the dialog
+# itself (CSS container queries on .catalog-card), in four steps; what a step
+# hides from the columns is shown under the designation instead, so nothing
+# is lost on a narrow screen:
+#   >= 900 px  all the columns
+#   >= 780 px  no Size            (Size under the designation)
+#   >= 640 px  no Constellation   (Constellation + Size under the designation)
+#   <  640 px  phone: name + type, then Mag, Constellation, Size, under the
+#              designation. Without container-query support every column
+#              stays visible and the table scrolls sideways.
+_CATALOG_CSS = """
+.catalog-card { container-type: inline-size; container-name: catcard; }
+.catalog-card .cat-sub { display: none; }
+@container catcard (max-width: 899px) {
+  .catalog-card .cat-c-size { display: none; }
+  .catalog-card .cat-sub-x2 { display: block; }
+}
+@container catcard (max-width: 779px) {
+  .catalog-card .cat-c-const { display: none; }
+  .catalog-card .cat-sub-x2 { display: none; }
+  .catalog-card .cat-sub-x3 { display: block; }
+}
+@container catcard (max-width: 639px) {
+  .catalog-card .cat-c-main { display: none; }
+  .catalog-card .cat-sub-x3 { display: none; }
+  .catalog-card .cat-sub-nt, .catalog-card .cat-sub-x4 { display: block; }
+}
+@media (max-width: 599px) {
+  .q-dialog__inner--minimized:has(.catalog-card) { padding: 4px; }
+  .catalog-card { max-height: calc(100vh - 8px) !important; padding: 8px !important; }
+  .catalog-card .lv-cat-desig > div { max-width: 46vw; overflow: hidden;
+    white-space: nowrap; text-overflow: ellipsis; }
+  .catalog-card .q-table td, .catalog-card .q-table th { padding: 2px 4px; }
+}
+"""
+
+
+def _catalog_columns(with_altitude: bool) -> list[dict]:
+    def col(name, label, field, *, css="", **extra):
+        c = {"name": name, "label": label, "field": field, **extra}
+        if css:
+            c["classes"] = css
+            c["headerClasses"] = css
+        return c
+
+    columns = [
+        {"name": "fav", "label": "", "field": "fav", "align": "center"},
+        {"name": "designation", "label": t("catalog_col_designation"), "field": "designation", "sortable": True, "align": "left"},
+        # wrapped: the long alternate names pushed Max alt. out of sight
+        col("name", t("catalog_col_name"), "name", css="cat-c-main", sortable=True, align="left",
+            style="max-width: 260px; white-space: normal", headerStyle="max-width: 260px"),
+        col("type", t("catalog_col_type"), "type", css="cat-c-main", sortable=True, align="left"),
+        col("constellation", t("catalog_col_constellation"), "constellation", css="cat-c-const",
+            sortable=True, align="left"),
+        col("mag", t("catalog_col_mag"), "mag", css="cat-c-main", sortable=True),
+        col("size", t("catalog_col_size"), "size", css="cat-c-size"),
+    ]
+    if with_altitude:
+        columns.append({"name": "alt", "label": t("catalog_col_max_alt"), "field": "alt", "sortable": True})
+    columns.append({"name": "actions", "label": "", "field": "addOn"})
+    return columns
+
+
+def _designation_slot() -> str:
+    """The designation cell: one line per object on a phone (user-asked Oct
+    2026: the names and type wrapped over 3-8 lines, the pin under the
+    name) - the icons beside the designation, the names cut with an
+    ellipsis - plus the fields of the columns hidden at this dialog width
+    (see _CATALOG_CSS)."""
+    mag = "(props.row.mag != null ? " + json.dumps(t("catalog_col_mag")) + " + ' ' + props.row.mag : '')"
+    const, size = "props.row.constellation", "props.row.size"
+
+    def sub(css: str, *fields: str) -> str:
+        return ('<div class="cat-sub ' + css + ' text-xs text-grey-7 ellipsis">'
+                '{{ [' + ", ".join(fields) + '].filter(Boolean).join(" · ") }}</div>')
+
+    return (
+        '<q-td :props="props" class="lv-cat-desig">'
+        '<div class="row no-wrap items-center">{{ props.value }}'
+        '<q-icon v-if="props.row.recent" name="history" size="xs" color="primary" class="q-ml-xs">'
+        '<q-tooltip>{{ props.row.last }}</q-tooltip></q-icon>'
+        '<q-icon v-if="props.row.addOn" name="push_pin" size="xs" color="teal" class="q-ml-xs">'
+        '<q-tooltip>' + t("catalog_view_mine") + '</q-tooltip></q-icon></div>'
+        + sub("cat-sub-nt", "props.row.name", "props.row.type")
+        + sub("cat-sub-x2", size)
+        + sub("cat-sub-x3", const, size)
+        + sub("cat-sub-x4", mag, const, size)
+        + '</q-td>'
+    )
+
+
 def site_location(session) -> tuple[float, float] | None:
     """(latitude, longitude) of this device's configured site, falling
     back to another registered Dwarf's (same rule as pages/settings.py's
@@ -196,37 +291,13 @@ def open_catalog_dialog(
     rows.sort(key=_rank)
     search_keys = {i: _entry_search_keys(entry) for i, entry in enumerate(entries)}
 
-    columns = [
-        {"name": "fav", "label": "", "field": "fav", "align": "center"},
-        {"name": "designation", "label": t("catalog_col_designation"), "field": "designation", "sortable": True, "align": "left"},
-        # wrapped: the long alternate names pushed Max alt. out of sight
-        {"name": "name", "label": t("catalog_col_name"), "field": "name", "sortable": True, "align": "left",
-         "style": "max-width: 260px; white-space: normal", "headerStyle": "max-width: 260px",
-         "classes": "gt-xs", "headerClasses": "gt-xs"},
-        # On a phone (user-requested Oct 2026): the name and type under the
-        # designation, the other columns hidden
-        {"name": "type", "label": t("catalog_col_type"), "field": "type", "sortable": True, "align": "left",
-         "classes": "gt-xs", "headerClasses": "gt-xs"},
-        {"name": "constellation", "label": t("catalog_col_constellation"), "field": "constellation", "sortable": True,
-         "align": "left", "classes": "gt-sm", "headerClasses": "gt-sm"},
-        {"name": "mag", "label": t("catalog_col_mag"), "field": "mag", "sortable": True,
-         "classes": "gt-xs", "headerClasses": "gt-xs"},
-        {"name": "size", "label": t("catalog_col_size"), "field": "size", "classes": "gt-sm", "headerClasses": "gt-sm"},
-    ]
-    if location:
-        columns.append({"name": "alt", "label": t("catalog_col_max_alt"), "field": "alt", "sortable": True})
-    columns.append({"name": "actions", "label": "", "field": "addOn"})
+    columns = _catalog_columns(bool(location))
 
     def _reopen(new_view: str) -> None:
         dialog.close()
         open_catalog_dialog(session, on_pick, get_night, tz=tz, view=new_view)
 
-    # On a phone: almost the whole screen (narrow margins)
-    ui.add_css("@media (max-width: 599px) { .q-dialog__inner--minimized:has(.catalog-card) { padding: 4px; }"
-               " .catalog-card { max-height: calc(100vh - 8px) !important; padding: 8px !important; }"
-               " .catalog-card .lv-cat-desig > div { max-width: 46vw; overflow: hidden;"
-               " white-space: nowrap; text-overflow: ellipsis; }"
-               " .catalog-card .q-table td, .catalog-card .q-table th { padding: 2px 4px; } }")
+    ui.add_css(_CATALOG_CSS)
     with ui.dialog() as dialog, ui.card().classes("w-full max-w-5xl catalog-card"):
         # The help and the files behind an info button (user-asked Oct 2026:
         # four lines of help took the room of the list)
@@ -289,21 +360,7 @@ def open_catalog_dialog(
             f'<q-tooltip>{t("catalog_fav_toggle")}</q-tooltip></q-btn>'
             '</q-td>',
         )
-        table.add_slot(
-            "body-cell-designation",
-            # One line per object on a phone (user-asked Oct 2026: the names
-            # and type wrapped over 3-8 lines, the pin under the name): the
-            # icons beside the designation, the names cut with an ellipsis
-            '<q-td :props="props" class="lv-cat-desig">'
-            '<div class="row no-wrap items-center">{{ props.value }}'
-            '<q-icon v-if="props.row.recent" name="history" size="xs" color="primary" class="q-ml-xs">'
-            '<q-tooltip>{{ props.row.last }}</q-tooltip></q-icon>'
-            '<q-icon v-if="props.row.addOn" name="push_pin" size="xs" color="teal" class="q-ml-xs">'
-            f'<q-tooltip>{t("catalog_view_mine")}</q-tooltip></q-icon></div>'
-            '<div class="lt-sm text-xs text-grey-7 ellipsis">'
-            '{{ [props.row.name, props.row.type].filter(Boolean).join(" · ") }}</div>'
-            '</q-td>',
-        )
+        table.add_slot("body-cell-designation", _designation_slot())
         # "My objects" can be edited and removed again (user-requested Oct
         # 2026: the user chooses whether to keep them); a recent target
         # that isn't in the catalog can be kept

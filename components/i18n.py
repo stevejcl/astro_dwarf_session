@@ -31,12 +31,16 @@ Usage:
 
 import importlib.util
 import sys
+from contextvars import ContextVar
 from pathlib import Path
 from types import ModuleType
 
 from nicegui import app
 
 DEFAULT_LANGUAGE: str = "en"
+
+# Language of the current request when its link carries one (see use_language)
+_language_override: ContextVar[str | None] = ContextVar("language_override", default=None)
 
 
 # -- Locale file lookup ---------------------------------------------------
@@ -125,12 +129,31 @@ def get_language() -> str:
     Uses app.storage.general (server-wide, not per-browser-session):
     this app controls a single piece of physical hardware, so the
     language is a property of the installation, not of any one client -
-    every window/tab/phone connected should show the same language."""
+    every window/tab/phone connected should show the same language.
+
+    A page opened with a language in its link (use_language(), e.g.
+    /mosaic-planner?lang=fr) shows THAT language for its own request,
+    whatever the installation language is."""
+    override = _language_override.get()
+    if override in SUPPORTED_LANGUAGES:
+        return override
     try:
         lang = app.storage.general.get("language", DEFAULT_LANGUAGE)
         return lang if lang in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
     except Exception:
         return DEFAULT_LANGUAGE
+
+
+def use_language(lang: str | None) -> str:
+    """Use *lang* for t()/get_language() in the CURRENT request only (a page
+    opened by a link carrying ?lang=fr - from Dwarfium Scope Archive, a
+    bookmark, the old /mosaic-planner-fr and /Program-fr links) without
+    touching the installation language (set_language() does that). An
+    unknown or disabled language is ignored. Returns the language now in
+    use. Call it first in the page function, before any t()."""
+    if lang and lang in SUPPORTED_LANGUAGES:
+        _language_override.set(lang)
+    return get_language()
 
 
 def set_language(lang: str) -> None:

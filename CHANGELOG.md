@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+  ### Change
+    Milky Way mosaic planner and combined programs page: pages of the app, the language in the link
+    Both were standalone HTML pages, two full copies each (_fr and _en), opened in a new tab. They are now pages of the app (/mosaic-planner and /program-schedule): the same
+    header with a Back button, the language menu, the light / dark mode, one HTML each with its texts in the locale files (a language added there is available in both pages).
+    A link can carry the language: /mosaic-planner?lang=fr, /program-schedule?lang=fr&dwarf_uid=... - shown in that language for this page only, the app's own language is left
+    as it is (an unknown or disabled language is ignored). The former /mosaic-planner-fr and /Program-fr/<dwarf_uid> links redirect there with their language, so plan_target.html,
+    Dwarfium Scope Archive and bookmarks keep working. The two buttons of the Programs page open them in the same tab, on the current Dwarf.
+    components/theme.py defines the colours these pages read (--astro-bg, --astro-panel, ...) for both modes.
+    milky_way_mosaic_planner_{fr,en}.html and program_{fr,en}.html are no longer used. Pages from the Dwarfium Lite fork by Silky-Thrower.
+
 ## [3.2.8] - 2026-11-25
 
   ### Add

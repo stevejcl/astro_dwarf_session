@@ -186,7 +186,7 @@ def build_camera_settings(session) -> None:
 
     with ui.card().classes("w-full p-4 mt-2"), ui.column().classes("w-full gap-2") as container:
         with ui.row().classes("items-center justify-between w-full"):
-            ui.label(t("camera_settings")).classes("text-sm text-grey-6")
+            ui.label(t("camera_settings")).classes("text-sm text-grey-6 ads-inner-title")
             ui.button(
                 icon="refresh",
                 on_click=lambda: _reload(session, dwarf_type, container),

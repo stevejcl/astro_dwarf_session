@@ -59,6 +59,7 @@ from components.status_banner import status_banner
 from components.task_check import open_task_check
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.themes import section_panel
 from device_registry import device_name
 
 # Dwarf uids with a user action currently in flight (connect/disconnect/
@@ -108,7 +109,7 @@ def _metric_card(label: str, value, unit: str, *, is_low: bool = False) -> None:
     battery/free-storage specifically - "je n'ai pas vu qu'il ne
     restait que 1 Go" was reported from the dashboard card, but this
     page had the exact same gap, its own separate implementation."""
-    with ui.card().classes("flex-1 items-center"):
+    with ui.card().classes("flex-1 items-center min-w-[8rem]"):
         ui.label(label).classes(
             "text-xs text-red-6 font-medium" if is_low else "text-xs text-grey-6"
         )
@@ -655,8 +656,10 @@ def build_session_page() -> None:
         # dashboard.py's own container_width, this control page was
         # ALSO stuck at a fixed 448px regardless of screen size before
         # this).
+        # ads-page: the width the live view / controls layout reacts to (assets/themes/base.css);
+        # xl and above are wider than before so that the two columns fit
         with ui.column().classes(
-            "w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
+            "ads-page w-full max-w-md md:max-w-lg lg:max-w-3xl xl:max-w-5xl 2xl:max-w-[1280px] mx-auto gap-3 p-4"
         ):
             with ui.row().classes("items-center justify-between w-full"):
                 ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props(
@@ -931,7 +934,7 @@ def build_session_page() -> None:
 
                     # --- Hardware status --------------------------------------
                     if session.is_connected:
-                        with ui.row().classes("w-full gap-2"):
+                        with ui.row().classes("ads-instruments w-full gap-2"):
                             battery = full_status.get("BatteryLevelDwarf")
                             _metric_card(
                                 t("battery"), battery, "%",
@@ -942,7 +945,6 @@ def build_session_page() -> None:
                                 full_status.get("TemperatureLevelDwarf"),
                                 "\u00b0C",
                             )
-                        with ui.row().classes("w-full gap-2"):
                             available = full_status.get("availableSizeDwarf")
                             total = full_status.get("totalSizeDwarf")
                             _metric_card(
@@ -985,34 +987,6 @@ def build_session_page() -> None:
 
             session_view()
 
-            # Camera settings: a SEPARATE, non-auto-refreshing container
-            # (see components/camera_settings.py's module docstring) -
-            # rebuilt only right after a successful connect/reconnect,
-            # via refresh_camera_settings() below, not on every 2s poll
-            # tick like session_view.
-            camera_settings_container = ui.column().classes("w-full")
-
-            def refresh_camera_settings() -> None:
-                camera_settings_container.clear()
-                try:
-                    current_session = get_manager().get(dwarf_uid)
-                except KeyError:
-                    return
-                if current_session.is_connected:
-                    with camera_settings_container:
-                        build_camera_settings(current_session)
-
-            refresh_camera_settings()
-
-            # Actions (capture, lights, focus, calibration, EQ solving,
-            # reboot...): also built once, not on the 2s poll - see
-            # components/actions_section.py's module docstring for why
-            # (an expansion's collapsed/expanded state would otherwise
-            # reset every tick). Shown regardless of live connection
-            # state, same reasoning as the Program section below: a
-            # command just fails gracefully (device_busy/command_failed
-            # notification) if attempted while not actually connected.
-            #
             # `session` is only in scope INSIDE session_view() above (a
             # nested function) - not here, in session_page()'s own body -
             # so it must be re-fetched locally, same pattern as
@@ -1021,14 +995,60 @@ def build_session_page() -> None:
                 actions_session = get_manager().get(dwarf_uid)
             except KeyError:
                 actions_session = None
-            if actions_session is not None:
-                build_actions_section(actions_session, refresh_session_view)
-                build_camera_stream_section(actions_session)
-                with ui.card().classes("w-full p-0"), ui.expansion(t("motor_pad_title"), icon="control_camera").classes("w-full"):
-                    build_motor_pad(actions_session)
 
-                    with ui.card().classes("w-full p-0 mt-2"), ui.expansion("Motor axis positioning (advanced)", icon="tune").classes("w-full"):
-                        build_motor_position_tool(actions_session)
+            # The stage (reordered Nov 2026, same order in every theme - a
+            # theme only shows or hides the section titles): the live view
+            # first, the controls beside it on a wide window (under it on a
+            # narrow one, same order): camera settings, actions, positioning.
+            # Each block is built ONCE, not on the 2s poll (an expansion's
+            # open/closed state, a button mid-click, the camera settings'
+            # fields would otherwise be reset every tick - see the docstring
+            # of components/actions_section.py and camera_settings.py).
+            # Actions and the live view are shown regardless of the live
+            # connection state, like the Program section below: a command
+            # just fails gracefully (device_busy/command_failed
+            # notification) if attempted while not actually connected.
+            with ui.element("div").classes("ads-stage"):
+                with ui.column().classes("ads-stage-main w-full gap-3"):
+                    if actions_session is not None:
+                        with section_panel("section_live_title", kicker_key="section_live_kicker", icon="videocam"):
+                            build_camera_stream_section(actions_session)
+
+                with ui.column().classes("ads-stage-side w-full gap-3"):
+                    # Camera settings: a SEPARATE, non-auto-refreshing container
+                    # (see components/camera_settings.py's module docstring) -
+                    # rebuilt only right after a successful connect/reconnect,
+                    # via refresh_camera_settings() below, not on every 2s poll
+                    # tick like session_view. Its panel is hidden while not
+                    # connected (nothing to show) and while a program runs.
+                    with section_panel("camera_settings", icon="tune") as camera_settings_panel:
+                        camera_settings_container = ui.column().classes("w-full")
+
+                    if actions_session is not None:
+                        with section_panel("section_actions_title", icon="smart_button"):
+                            build_actions_section(actions_session, refresh_session_view)
+                        with section_panel("section_position_title", icon="open_with"):
+                            with ui.card().classes("w-full p-0"), ui.expansion(t("motor_pad_title"), icon="control_camera").classes("w-full"):
+                                build_motor_pad(actions_session)
+
+                                with ui.card().classes("w-full p-0 mt-2"), ui.expansion("Motor axis positioning (advanced)", icon="tune").classes("w-full"):
+                                    build_motor_position_tool(actions_session)
+
+            def refresh_camera_settings() -> None:
+                camera_settings_container.clear()
+                try:
+                    current_session = get_manager().get(dwarf_uid)
+                except KeyError:
+                    camera_settings_panel.set_visibility(False)
+                    return
+                if current_session.is_connected:
+                    with camera_settings_container:
+                        build_camera_settings(current_session)
+                camera_settings_panel.set_visibility(
+                    current_session.is_connected and not scheduler_runner.is_running(dwarf_uid)
+                )
+
+            refresh_camera_settings()
 
             # --- Shooting schedule (on device) — user-reported
             # (Sep 2026): no visibility anywhere in the UI into
@@ -1167,7 +1187,8 @@ def build_session_page() -> None:
                         ),
                     ).props("dense flat")
 
-            shooting_schedule_view()
+            with section_panel("section_schedule_title", kicker_key="section_automation_kicker", icon="event_note"):
+                shooting_schedule_view()
 
             # Counts kept by a View / Check run elsewhere (Program page,
             # another tab): this list is built once, so it follows the
@@ -1193,7 +1214,8 @@ def build_session_page() -> None:
             except KeyError:
                 program_session = None
             if program_session is not None:
-                build_program_section(program_session)
+                with section_panel("section_program_title", kicker_key="section_automation_kicker", icon="play_circle"):
+                    build_program_section(program_session)
 
             def refresh_view_and_camera_settings() -> None:
                 if page_client.is_deleted:
@@ -1233,8 +1255,9 @@ def build_session_page() -> None:
                 # just the running program's name + trace (see
                 # components/program_section.py's own simplified view
                 # for the same reasoning).
-                camera_settings_container.set_visibility(
-                    not scheduler_runner.is_running(dwarf_uid)
+                camera_settings_panel.set_visibility(
+                    bool(camera_settings_container.default_slot.children)
+                    and not scheduler_runner.is_running(dwarf_uid)
                 )
 
             ui.timer(2.0, poll)

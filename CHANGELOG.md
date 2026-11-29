@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+  ### Add
+    Themes, and the Dwarf page reordered
+    A theme is a CSS file in assets/themes/ (colours and decoration) on top of assets/themes/base.css (the structure): "Minimal" (the look of the app as it was, the default)
+    and "Observatory" (each feature with its title - kicker, heading, icon - and each section a framed panel). The palette button of the dashboard chooses one (kept per browser,
+    the light / dark mode stays independent). A .css file dropped in assets/themes/ - next to the exe too - with a first line /* theme-name: My theme */ is offered as a new theme.
+    The blocks of a page are marked with section_panel() (components/themes.py): the structure is the same in every theme, a theme shows the section titles or hides them
+    (Minimal hides them). The mosaic planner and the programs page read the same colour variables (--astro-*), so they follow the theme.
+    The Dwarf page follows that structure: the four instruments (battery, temperature, free / total storage) in one row, then the live view (camera image) with the controls beside it
+    on a wide window - camera settings, actions, positioning - or under it on a narrow one, then the schedule on the Dwarf and the program. The page is wider on large screens
+    (up to 1280 px instead of 900) to fit the two columns. The camera settings block is hidden while not connected and while a program runs, as before.
+
   ### Change
     Milky Way mosaic planner and combined programs page: pages of the app, the language in the link
     Both were standalone HTML pages, two full copies each (_fr and _en), opened in a new tab. They are now pages of the app (/mosaic-planner and /program-schedule): the same

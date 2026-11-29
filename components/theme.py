@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from nicegui import app, ui
 
+from components.themes import apply_theme_css
+
 
 # Colours shared with the pages made of their own HTML (the Milky Way mosaic
 # planner, the combined programs page: assets/mosaic_planner.html and
@@ -27,6 +29,7 @@ def apply_theme() -> None:
     """Call once per page, near the top - applies the user's stored
     preference (defaults to light) to THIS page's dark_mode element."""
     ui.add_css(_PAGE_TOKENS_CSS)
+    apply_theme_css()   # structure + chosen theme (components/themes.py), after the defaults above
     dark = ui.dark_mode()
     is_dark = app.storage.user.get("ui_mode") == "dark"
     if is_dark:

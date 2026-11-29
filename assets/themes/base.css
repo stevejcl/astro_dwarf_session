@@ -1,0 +1,23 @@
+/* Structure shared by every theme (always loaded, before the theme itself).
+   Only layout lives here - no colours, no decoration: that is the theme's job. */
+
+/* A page whose width the layout queries (the Dwarf page) */
+.ads-page { container-type: inline-size; container-name: adspage; }
+
+/* section_panel(): a titled block. The heading is always built; a theme shows
+   it (observatory) or hides it (minimal). */
+.ads-panel { display: flex; flex-direction: column; gap: 0; width: 100%; min-width: 0; }
+.ads-panel-head { width: 100%; }
+.ads-panel-titles { min-width: 0; }
+.ads-panel-body { display: flex; flex-direction: column; gap: .75rem; width: 100%; min-width: 0; }
+
+/* Dwarf page: the live view first, the controls beside it when there is room,
+   under it otherwise (same order either way). */
+.ads-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-items: start; width: 100%; }
+.ads-stage-main, .ads-stage-side { display: flex; flex-direction: column; gap: .75rem; min-width: 0; width: 100%; }
+@container adspage (min-width: 820px) {
+  .ads-stage { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+
+/* The four instruments (battery, temperature, free / total storage) */
+.ads-instruments { width: 100%; gap: .5rem; }

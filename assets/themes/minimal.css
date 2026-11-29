@@ -1,0 +1,4 @@
+/* theme-name: Minimal */
+/* The look of the app as it was: no section titles, no extra frames. The
+   structure (order and grouping of the blocks) is the same as every theme's. */
+.ads-panel-head { display: none; }

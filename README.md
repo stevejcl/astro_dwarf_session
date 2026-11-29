@@ -218,6 +218,7 @@ astro_dwarf_session/          (this repo)
 │   └── ...
 ├── pages/                     # one file per route (dashboard, session, programs, explorer, settings, pairing, manual_config, sites, watch_dashboard, watch_device, logs)
 ├── images/                    # device-model icons shown on the dashboard
+├── assets/themes/            # one CSS file per UI theme (+ base.css: the structure); drop a file here to add a theme (see components/themes.py)
 ├── assets/mosaic_planner.html, program_schedule.html   # the Milky Way mosaic planner (/mosaic-planner) and the combined programs page (/program-schedule); texts in components/locales
 └── dwarf_python_api/          # device-control library (WebSocket/protobuf + HTTP), a separate project
 ```

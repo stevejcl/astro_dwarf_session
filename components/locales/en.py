@@ -903,3 +903,17 @@ TRANSLATIONS.update({
     "combined_schedule_device_error_-11504": "Calibration failed"
 })
 # END Dwarfium Lite combined program schedule translations
+
+
+# BEGIN themes: section titles and theme picker
+TRANSLATIONS.update({
+    "theme_picker": "Theme",
+    "section_live_kicker": "Live view",
+    "section_live_title": "Camera image",
+    "section_actions_title": "Capture & device",
+    "section_position_title": "Positioning",
+    "section_automation_kicker": "Automation",
+    "section_schedule_title": "Schedule on the Dwarf",
+    "section_program_title": "Run a program",
+})
+# END themes: section titles and theme picker

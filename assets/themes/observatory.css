@@ -1,0 +1,41 @@
+/* theme-name: Observatory */
+/* Each feature has its title (kicker + heading + icon) and each section is a
+   framed panel. Colours are variables: --astro-* are also read by the mosaic
+   planner and the programs page, --ads-* by this theme. To make another theme,
+   copy this file, change the variables and the first line (theme-name). */
+:root {
+  --astro-bg: #eaf1f7; --astro-panel: #ffffff; --astro-border: #cfdeea;
+  --astro-text: #14263e; --astro-muted: #58738e;
+  --ads-accent: #007ba4; --ads-page-bg: #eaf1f7; --ads-radius: 16px;
+  --ads-shadow: 0 10px 30px rgba(28, 61, 91, .08);
+}
+body.body--dark {
+  --astro-bg: #0a111d; --astro-panel: #132438; --astro-border: #2c4158;
+  --astro-text: #e8f5ff; --astro-muted: #9fb9ce;
+  --ads-accent: #64d9f8; --ads-page-bg: #060d18;
+  --ads-shadow: 0 14px 36px rgba(0, 0, 0, .3);
+}
+/* beats the inline background of apply_theme() */
+body .nicegui-content { background: var(--ads-page-bg) !important; }
+
+.ads-panel {
+  background: var(--astro-panel); color: var(--astro-text);
+  border: 1px solid var(--astro-border); border-radius: var(--ads-radius);
+  padding: 14px 16px 16px; box-shadow: var(--ads-shadow);
+}
+.ads-panel-head { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--astro-border); }
+.ads-panel-icon {
+  width: 36px; height: 36px; display: grid; place-items: center; flex: none;
+  border-radius: 11px; font-size: 20px; color: var(--ads-accent);
+  background: color-mix(in srgb, var(--ads-accent) 13%, transparent);
+}
+.ads-panel-kicker {
+  font: 600 .66rem/1.1 ui-monospace, Consolas, monospace;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--ads-accent);
+}
+.ads-panel-title { font-size: 1.05rem; line-height: 1.25; font-weight: 700; color: var(--astro-text); }
+
+/* what is inside a panel: the panel is the frame, so no second shadow or fill */
+.ads-panel .q-card { box-shadow: none; background: transparent; border: 1px solid var(--astro-border); border-radius: 12px; }
+/* the small grey label some blocks carry is the panel title now */
+.ads-panel .ads-inner-title { display: none; }

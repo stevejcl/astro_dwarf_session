@@ -26,6 +26,7 @@ from components.app_version import get_app_version
 from components.i18n import AVAILABLE_LANGUAGES, SUPPORTED_LANGUAGES, get_language, set_language, t
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme, theme_toggle_button
+from components.themes import theme_picker_button
 
 
 def _open_device(dwarf_uid: str) -> None:
@@ -201,6 +202,7 @@ def build_dashboard_page() -> None:
                         icon="article", on_click=lambda: ui.navigate.to("/logs")
                     ).props("flat round")
                     theme_toggle_button()
+                    theme_picker_button()
 
             empty_label = ui.label(t("no_devices_configured")).classes("text-grey-6 text-sm")
             # A devices.json entry not loaded at startup, and why

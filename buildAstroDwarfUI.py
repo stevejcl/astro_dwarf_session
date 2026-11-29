@@ -87,6 +87,13 @@ for _page in ("mosaic_planner", "program_schedule"):
     else:
         print(f"Warning: {_asset} not found - its page will be unavailable in the built exe.")
 
+# Themes (assets/themes/*.css, components/themes.py): bundled; a theme file put in
+# assets/themes/ next to the exe is offered too (and wins over the bundled one).
+if (Path("assets") / "themes").is_dir():
+    extra_data.append(f"{Path('assets') / 'themes'}{sep}{Path('assets') / 'themes'}")
+else:
+    print("Warning: assets/themes/ not found - the themes will be unavailable in the built exe.")
+
 # js/ is mounted by app.mount("/js") from _bundled_path("") / "js"
 # (app.js, dwarf-scheduler.js, renderMosaic_dwarf.js, ...)
 if Path("js").is_dir():

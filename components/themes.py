@@ -1,0 +1,143 @@
+"""UI themes: a theme is a CSS file in assets/themes/ (colours and decoration),
+on top of assets/themes/base.css (the structure every theme shares).
+
+  - the first line of a theme file names it:  /* theme-name: Observatory */
+  - a file dropped in assets/themes/ (next to the exe too) is a new theme,
+    offered by the theme button of the dashboard - no code change
+  - the choice is kept per browser, like the light / dark mode
+    (app.storage.user["ui_theme"]); light / dark stays independent of it
+
+section_panel() is how a page marks a block of its own: the structure (order
+and grouping) is the same in every theme, the theme decides whether the title
+is shown (observatory) or not (minimal).
+"""
+from __future__ import annotations
+
+import re
+import sys
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator
+
+from nicegui import app, ui
+
+from components.i18n import t
+
+DEFAULT_THEME = "minimal"
+_BASE = "base"
+_NAME = re.compile(r"/\*\s*theme-name:\s*(.+?)\s*\*/")
+
+
+def _theme_dirs() -> list[Path]:
+    """assets/themes folders, in priority order: next to the exe (a theme
+    added or edited there wins), then the bundle, then the source tree."""
+    dirs: list[Path] = []
+    if getattr(sys, "frozen", False):
+        dirs.append(Path(sys.executable).parent / "assets" / "themes")
+        if hasattr(sys, "_MEIPASS"):
+            dirs.append(Path(sys._MEIPASS) / "assets" / "themes")
+    dirs.append(Path(__file__).resolve().parent.parent / "assets" / "themes")
+    return dirs
+
+
+def _read(theme_id: str) -> str | None:
+    for d in _theme_dirs():
+        path = d / f"{theme_id}.css"
+        if path.is_file():
+            try:
+                return path.read_text(encoding="utf-8")
+            except OSError:
+                return None
+    return None
+
+
+def available_themes() -> dict[str, str]:
+    """{id: display name} of the themes found, the default one first."""
+    found: dict[str, str] = {}
+    for d in reversed(_theme_dirs()):          # a closer folder overrides a farther one
+        if not d.is_dir():
+            continue
+        for path in sorted(d.glob("*.css")):
+            if path.stem == _BASE:
+                continue
+            try:
+                head = path.read_text(encoding="utf-8")[:300]
+            except OSError:
+                continue
+            match = _NAME.search(head)
+            found[path.stem] = match.group(1) if match else path.stem.replace("_", " ").title()
+    if DEFAULT_THEME not in found:
+        found[DEFAULT_THEME] = "Minimal"
+    return dict(sorted(found.items(), key=lambda kv: (kv[0] != DEFAULT_THEME, kv[1].lower())))
+
+
+def current_theme() -> str:
+    try:
+        chosen = app.storage.user.get("ui_theme", DEFAULT_THEME)
+    except Exception:
+        return DEFAULT_THEME
+    return chosen if chosen in available_themes() else DEFAULT_THEME
+
+
+def apply_theme_css() -> None:
+    """Call once per page (components/theme.py's apply_theme() does): the
+    structure, then the chosen theme."""
+    theme = current_theme()
+    base = _read(_BASE)
+    if base:
+        ui.add_css(base)
+    css = _read(theme)
+    if css:
+        ui.add_css(css)
+    ui.query("body").classes(f"ads-theme-{theme}")
+
+
+@contextmanager
+def section_panel(
+    title_key: str | None = None, *, kicker_key: str | None = None, icon: str | None = None, classes: str = ""
+) -> Iterator[ui.column]:
+    """A titled block of a page; what is built inside goes in its body.
+
+        with section_panel("section_live_title", kicker_key="section_live_kicker", icon="videocam"):
+            ...
+
+    title_key / kicker_key are locale keys. The heading is always built, a
+    theme hides it or shows it. Yields the panel (to show / hide it as a
+    whole, e.g. while a program runs)."""
+    panel = ui.column().classes(f"ads-panel w-full gap-0 {classes}".strip())
+    with panel:
+        if title_key or kicker_key:
+            with ui.row().classes("ads-panel-head items-center no-wrap gap-3 w-full"):
+                if icon:
+                    ui.icon(icon).classes("ads-panel-icon")
+                with ui.column().classes("ads-panel-titles gap-0"):
+                    if kicker_key:
+                        ui.label(t(kicker_key)).classes("ads-panel-kicker")
+                    if title_key:
+                        ui.label(t(title_key)).classes("ads-panel-title")
+        with ui.column().classes("ads-panel-body w-full gap-3"):
+            yield panel
+
+
+def theme_picker_button() -> None:
+    """An icon button listing the themes; a choice is kept and the page
+    reloaded (same as the light / dark button next to it)."""
+    themes = available_themes()
+    if len(themes) < 2:
+        return
+    chosen = current_theme()
+
+    def _pick(theme_id: str) -> None:
+        app.storage.user["ui_theme"] = theme_id
+        ui.navigate.reload()
+
+    with ui.button(icon="palette").props("flat round dense").tooltip(t("theme_picker")):
+        with ui.menu():
+            for theme_id, name in themes.items():
+                with ui.menu_item(on_click=lambda _, i=theme_id: _pick(i)):
+                    with ui.row().classes("items-center no-wrap gap-2"):
+                        if theme_id == chosen:
+                            ui.icon("check").classes("text-sm")
+                        else:
+                            ui.element("span").style("width: 1.2em")
+                        ui.label(name)

@@ -41,7 +41,7 @@ def build_program_section(session) -> None:
     loaded_program: dict = {}
 
     with ui.column().classes("w-full gap-2 mt-2"):
-        ui.label(t("program_section")).classes("text-sm text-grey-6")
+        ui.label(t("program_section")).classes("text-sm text-grey-6 ads-inner-title")
 
         # --- Idle state: upload + Start (hidden while a run is active) ---
         with ui.column().classes("w-full gap-2") as idle_section:

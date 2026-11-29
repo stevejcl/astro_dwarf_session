@@ -92,7 +92,6 @@
    little space above the actions (--ads-stage-align) so that the bottoms of
    the two columns line up. The right value depends on the theme's paddings. */
 @container adspage (min-width: 820px) {
-    .ads-stage:has(.ads-stage-side:not(:has(> .ads-panel.hidden))) .ads-stage-actions {
-        margin-top: var(--ads-stage-align, 0px);
-    }
+    .ads-stage-actions { margin-top: var(--ads-stage-align, 0px); }
+    .ads-stage:has(.ads-stage-side > .ads-panel.hidden) .ads-stage-actions { margin-top: 0; }
 }

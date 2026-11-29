@@ -4,6 +4,7 @@
    planner and the programs page, --ads-* by this theme. To make another theme,
    copy this file, change the variables and the first line (theme-name). */
 :root {
+  --ads-stage-align: 5px;
   --astro-bg: #eaf1f7; --astro-panel: #ffffff; --astro-border: #cfdeea;
   --astro-text: #14263e; --astro-muted: #58738e;
   --ads-accent: #007ba4; --ads-page-bg: #eaf1f7; --ads-radius: 16px;

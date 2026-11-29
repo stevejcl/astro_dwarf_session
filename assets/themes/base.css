@@ -87,3 +87,12 @@
 /* Camera settings hidden (not connected, program running): its column goes
    too, otherwise the empty block still takes its gap */
 .ads-stage-side:has(> .ads-panel.hidden) { display: none; }
+
+/* Wide window, camera settings shown, everything collapsed: a theme can add a
+   little space above the actions (--ads-stage-align) so that the bottoms of
+   the two columns line up. The right value depends on the theme's paddings. */
+@container adspage (min-width: 820px) {
+    .ads-stage:has(.ads-stage-side:not(:has(> .ads-panel.hidden))) .ads-stage-actions {
+        margin-top: var(--ads-stage-align, 0px);
+    }
+}

@@ -26,7 +26,7 @@ from components.app_version import get_app_version
 from components.i18n import AVAILABLE_LANGUAGES, SUPPORTED_LANGUAGES, get_language, set_language, t
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme, theme_toggle_button
-from components.themes import theme_picker_button
+from components.themes import theme_banner, theme_picker_button
 
 
 def _open_device(dwarf_uid: str) -> None:
@@ -129,8 +129,11 @@ def build_dashboard_page() -> None:
         )
 
         with ui.column().classes(f"w-full {container_width} mx-auto gap-3 p-4"):
-            with ui.row().classes("items-center justify-between w-full"):
-                ui.label(t("my_dwarfs")).classes("text-xl")
+            theme_banner()
+            with ui.row().classes("ads-pageheader items-center justify-between w-full"):
+                with ui.column().classes("gap-0"):
+                    ui.label("Astro Dwarf Session").classes("ads-kicker")   # shown by themes with titles
+                    ui.label(t("my_dwarfs")).classes("text-xl")
                 with ui.row().classes("items-center gap-1"):
                     # TODO: move this into a proper Settings page once one
                     # exists (see dwarfium-scope-archive's pattern in
@@ -290,7 +293,7 @@ def build_dashboard_page() -> None:
             is_dark = app.storage.user.get("ui_mode") == "dark"
             logo_color = "#f5f5f5" if is_dark else "#1a1a1a"
 
-            with ui.row().classes("w-full items-center justify-center mt-2 relative"):
+            with ui.row().classes("ads-footer w-full items-center justify-center mt-2 relative"):
                 def _open_watch_qr() -> None:
                     with ui.dialog() as dialog, ui.card().classes("items-center"):
                         ui.label(t("watch_qr_title")).classes("text-base")

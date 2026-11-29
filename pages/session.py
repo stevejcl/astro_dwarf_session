@@ -59,7 +59,7 @@ from components.status_banner import status_banner
 from components.task_check import open_task_check
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
-from components.themes import section_panel
+from components.themes import section_panel, theme_banner
 from device_registry import device_name
 
 # Dwarf uids with a user action currently in flight (connect/disconnect/
@@ -661,6 +661,7 @@ def build_session_page() -> None:
         with ui.column().classes(
             "ads-page w-full max-w-md md:max-w-lg lg:max-w-3xl xl:max-w-5xl 2xl:max-w-[1280px] mx-auto gap-3 p-4"
         ):
+            theme_banner()
             with ui.row().classes("items-center justify-between w-full"):
                 ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props(
                     "flat round"

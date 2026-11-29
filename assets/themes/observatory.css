@@ -39,3 +39,49 @@ body .nicegui-content { background: var(--ads-page-bg) !important; }
 .ads-panel .q-card { box-shadow: none; background: transparent; border: 1px solid var(--astro-border); border-radius: 12px; }
 /* the small grey label some blocks carry is the panel title now */
 .ads-panel .ads-inner-title { display: none; }
+
+/* ---- brand banner: sky gradient + stars; a picture <id>_banner.webp in assets/themes/ is laid on the right */
+.ads-banner {
+  display: block; position: relative; overflow: hidden; width: 100%; min-height: 112px;
+  border-radius: 22px; color: #fff; box-shadow: var(--ads-shadow);
+  background:
+    radial-gradient(circle at 12% 30%, rgba(255,255,255,.9) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 27% 70%, rgba(255,255,255,.7) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 41% 22%, rgba(255,255,255,.6) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 63% 80%, rgba(255,255,255,.8) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 78% 18%, rgba(255,255,255,.7) 0 1px, transparent 1.5px),
+    linear-gradient(115deg, #06101d 0%, #0b2238 55%, #123552 100%);
+}
+.ads-banner::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: var(--ads-banner-image, none); background-size: cover; background-position: right center;
+}
+.ads-banner-brand {
+  position: relative; padding: 34px 32px; font-size: clamp(1.6rem, 4.2vw, 2.3rem); font-weight: 800;
+  letter-spacing: -.02em; text-shadow: 0 2px 14px rgba(0,0,0,.55);
+}
+.ads-banner-brand span { color: #2ee6b6; }
+
+/* ---- page header (dashboard): a panel with the kicker above the title */
+.ads-pageheader {
+  background: var(--astro-panel); border: 1px solid var(--astro-border); border-radius: var(--ads-radius);
+  padding: 14px 18px; box-shadow: var(--ads-shadow);
+}
+.ads-kicker {
+  display: block; font: 600 .66rem/1.1 ui-monospace, Consolas, monospace;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--ads-accent);
+}
+.ads-pageheader .q-btn {
+  background: color-mix(in srgb, var(--ads-accent) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ads-accent) 22%, transparent); border-radius: 12px;
+}
+
+/* ---- device card: an accent line along the top */
+.ads-devcard { position: relative; overflow: hidden; border-radius: var(--ads-radius); box-shadow: var(--ads-shadow); background: var(--astro-panel); }
+.ads-devcard::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: linear-gradient(90deg, #2ee6b6, var(--ads-accent), transparent);
+}
+
+/* ---- footer */
+.ads-footer { border-top: 1px solid var(--astro-border); padding-top: 14px; }

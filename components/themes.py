@@ -19,6 +19,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
+from fastapi import HTTPException
+from fastapi.responses import FileResponse
 from nicegui import app, ui
 
 from components.i18n import t
@@ -79,6 +81,29 @@ def current_theme() -> str:
     return chosen if chosen in available_themes() else DEFAULT_THEME
 
 
+_PICTURES = (".webp", ".png", ".jpg", ".jpeg", ".svg")
+
+
+def _find_picture(name: str) -> Path | None:
+    """A picture of a theme (assets/themes/<name>), closest folder first."""
+    if "/" in name or "\\" in name or Path(name).suffix.lower() not in _PICTURES:
+        return None
+    for d in _theme_dirs():
+        path = d / name
+        if path.is_file():
+            return path
+    return None
+
+
+@app.get("/theme-files/{name}", include_in_schema=False)
+def _theme_file(name: str) -> FileResponse:
+    """The pictures a theme brings along (its banner)."""
+    path = _find_picture(name)
+    if path is None:
+        raise HTTPException(status_code=404)
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=3600"})
+
+
 def apply_theme_css() -> None:
     """Call once per page (components/theme.py's apply_theme() does): the
     structure, then the chosen theme."""
@@ -89,7 +114,19 @@ def apply_theme_css() -> None:
     css = _read(theme)
     if css:
         ui.add_css(css)
+    # the banner picture of the theme, if it has one: assets/themes/<id>_banner.(webp|png|jpg|svg)
+    for ext in _PICTURES:
+        if _find_picture(f"{theme}_banner{ext}"):
+            ui.add_css(f":root {{ --ads-banner-image: url(/theme-files/{theme}_banner{ext}); }}")
+            break
     ui.query("body").classes(f"ads-theme-{theme}")
+
+
+def theme_banner() -> None:
+    """The brand banner at the top of a page. Always built; a theme shows it
+    (observatory) or not (minimal, as base.css hides it by default)."""
+    with ui.element("div").classes("ads-banner w-full"):
+        ui.html('Dwarf<span>ium</span> Lite').classes("ads-banner-brand")
 
 
 @contextmanager

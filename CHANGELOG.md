@@ -12,6 +12,9 @@
     The Dwarf page follows that structure: the four instruments (battery, temperature, free / total storage) in one row, then the live view (camera image) with the controls beside it
     on a wide window - camera settings, actions, positioning - or under it on a narrow one, then the schedule on the Dwarf and the program. The page is wider on large screens
     (up to 1280 px instead of 900) to fit the two columns. The camera settings block is hidden while not connected and while a program runs, as before.
+    The Observatory theme also dresses the dashboard and the Dwarf page: a brand banner at the top (sky gradient with stars; a picture assets/themes/observatory_banner.webp -
+    or .png / .jpg / .svg, named <theme id>_banner - is laid on its right side when the file exists), the page header as a panel with the application name above its title,
+    tinted buttons, an accent line along the top of each device card and a ruled footer. Minimal shows none of it.
 
   ### Change
     Milky Way mosaic planner and combined programs page: pages of the app, the language in the link

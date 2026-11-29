@@ -21,3 +21,7 @@
 
 /* The four instruments (battery, temperature, free / total storage) */
 .ads-instruments { width: 100%; gap: .5rem; }
+
+/* Decoration a theme opts into (hidden unless the theme shows it) */
+.ads-banner { display: none; }
+.ads-kicker { display: none; }

@@ -180,7 +180,7 @@ class DeviceCardView:
         self._thumbnail: ui.image | None = None
         self._stall_label: ui.label | None = None
 
-        with ui.card().classes("w-full cursor-pointer").on(
+        with ui.card().classes("ads-devcard w-full cursor-pointer").on(
             "click", lambda: on_open(self.dwarf_uid)
         ) as self.card:
             # The name's block never wider than the card (user-reported Oct

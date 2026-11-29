@@ -26,6 +26,7 @@ from components.i18n import t
 from components.network_info import get_lan_port, get_local_ip
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.themes import page_kicker, theme_banner
 
 _POLL_INTERVAL_S = 3.0
 _TAIL_BYTES = 200_000  # ~last few thousand lines, generous but bounded
@@ -53,12 +54,15 @@ def build_logs_page() -> None:
     def logs_page() -> None:
         add_pwa_head_tags()
         apply_theme()
-        with ui.column().classes("w-full max-w-4xl mx-auto gap-3 p-4"):
+        with ui.column().classes("ads-page w-full max-w-4xl mx-auto gap-3 p-4"):
+            theme_banner()
             with ui.row().classes("items-center justify-between w-full"):
                 ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props(
                     "flat round"
                 )
-                ui.label(t("logs_title")).classes("text-xl")
+                with ui.column().classes("gap-0"):
+                    page_kicker()
+                    ui.label(t("logs_title")).classes("text-xl")
                 ui.button(icon="refresh", on_click=lambda: _refresh()).props(
                     "flat round dense"
                 )

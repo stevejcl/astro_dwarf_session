@@ -37,6 +37,7 @@ from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.site_picker import site_picker
 from components.theme import apply_theme
+from components.themes import page_kicker, theme_banner
 from device_provisioning import (DEFAULT_BLE_PSD, DEVICE_MODELS, ManualDeviceInput, read_device_identity,
                                  write_manual_config)
 from device_registry import add_device_entry
@@ -49,8 +50,10 @@ def build_manual_config_page() -> None:
         add_pwa_head_tags()
         apply_theme()
 
-        with ui.column().classes("w-full max-w-md mx-auto gap-3 p-4"):
+        with ui.column().classes("ads-page w-full max-w-md mx-auto gap-3 p-4"):
+            theme_banner()
             ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props("flat round")
+            page_kicker()
             ui.label(t("manual_config_title")).classes("text-xl")
             ui.label(t("manual_config_hint")).classes("text-sm text-grey-6")
 

@@ -20,6 +20,7 @@ from components.device_card import DeviceCardView
 from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme, theme_toggle_button
+from components.themes import page_kicker, theme_banner
 
 
 def _open_device(dwarf_uid: str) -> None:
@@ -41,9 +42,12 @@ def build_watch_dashboard_page() -> None:
             else "max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px]"
         )
 
-        with ui.column().classes(f"w-full {container_width} mx-auto gap-3 p-4"):
+        with ui.column().classes(f"ads-page w-full {container_width} mx-auto gap-3 p-4"):
+            theme_banner()
             with ui.row().classes("items-center justify-between w-full"):
-                ui.label(t("my_dwarfs")).classes("text-xl")
+                with ui.column().classes("gap-0"):
+                    page_kicker()
+                    ui.label(t("my_dwarfs")).classes("text-xl")
                 theme_toggle_button()
 
             empty_label = ui.label(t("no_devices_configured")).classes(

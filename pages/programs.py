@@ -31,6 +31,7 @@ from components.session_dirs import session_dirs_for
 from components.task_check import open_task_check, program_task
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.themes import page_kicker, theme_banner
 from device_registry import name_and_uid
 
 
@@ -94,8 +95,9 @@ def build_programs_page() -> None:
         # ALSO stuck at a fixed 448px regardless of screen size before
         # this).
         with ui.column().classes(
-            "w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
+            "ads-page w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
         ):
+            theme_banner()
             with ui.row().classes("w-full items-center gap-2"):
                 ui.button(
                     icon="arrow_back",
@@ -161,6 +163,7 @@ def build_programs_page() -> None:
             # that determines which device Scripts/Results/relaunch
             # apply to, would otherwise be completely invisible to the
             # user. Shown explicitly here so it's never a guess.
+            page_kicker()
             ui.label(t("programs_title")).classes("text-xl")
             ui.label(name_and_uid(session)).classes("text-sm text-grey-6 -mt-2")
 

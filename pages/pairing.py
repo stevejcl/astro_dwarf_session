@@ -55,6 +55,7 @@ from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.site_picker import site_picker
 from components.theme import apply_theme
+from components.themes import page_kicker, theme_banner
 from device_provisioning import apply_site_to_ini, ensure_config_files, slugify
 from device_registry import add_device_entry
 from site_registry import SiteEntry
@@ -249,10 +250,12 @@ def build_pairing_page() -> None:
     def pairing_page() -> None:
         add_pwa_head_tags()
         apply_theme()
-        with ui.column().classes("w-full max-w-md mx-auto gap-3 p-4"):
+        with ui.column().classes("ads-page w-full max-w-md mx-auto gap-3 p-4"):
+            theme_banner()
             ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props(
                 "flat round"
             )
+            page_kicker()
             ui.label(t("add_dwarf")).classes("text-xl")
             ui.label(t("pairing_instructions")).classes("text-sm text-grey-6")
 

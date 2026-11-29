@@ -67,6 +67,7 @@ from components.network_info import qr_svg, wake_url
 from components.pwa import add_pwa_head_tags
 from components.site_picker import site_picker
 from components.theme import apply_theme
+from components.themes import page_kicker, theme_banner
 
 
 def _read_ini(path: str) -> configparser.ConfigParser:
@@ -167,7 +168,8 @@ def build_settings_page() -> None:
             ui.label(t("unknown_dwarf", dwarf_uid=dwarf_uid)).classes("text-red-800 p-4")
             return
 
-        with ui.column().classes("w-full max-w-md mx-auto gap-3 p-4"):
+        with ui.column().classes("ads-page w-full max-w-md mx-auto gap-3 p-4"):
+            theme_banner()
             ui.button(
                 icon="arrow_back",
                 on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}"),
@@ -176,6 +178,7 @@ def build_settings_page() -> None:
             # address bar in native mode means the URL's dwarf_uid -
             # which device these settings actually apply to - would
             # otherwise be invisible.
+            page_kicker()
             ui.label(t("settings_title")).classes("text-xl")
             name_label = ui.label(name_and_uid(session)).classes("text-sm text-grey-6 -mt-2")
 

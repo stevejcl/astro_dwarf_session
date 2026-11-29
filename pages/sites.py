@@ -12,6 +12,7 @@ from components.geolocation import fetch_current_location
 from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.themes import page_kicker, theme_banner
 from site_registry import (
     SiteEntry,
     add_site_entry,
@@ -27,8 +28,10 @@ def build_sites_page() -> None:
         add_pwa_head_tags()
         apply_theme()
 
-        with ui.column().classes("w-full max-w-md mx-auto gap-3 p-4"):
+        with ui.column().classes("ads-page w-full max-w-md mx-auto gap-3 p-4"):
+            theme_banner()
             ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props("flat round")
+            page_kicker()
             ui.label(t("sites_title")).classes("text-xl")
             ui.label(t("sites_hint")).classes("text-sm text-grey-6")
 

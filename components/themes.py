@@ -129,6 +129,11 @@ def theme_banner() -> None:
         ui.html('Dwarf<span>ium</span> Lite').classes("ads-banner-brand")
 
 
+def page_kicker() -> None:
+    """The small line above a page title (shown by the observatory theme)."""
+    ui.label("Astro Dwarf Session").classes("ads-kicker")
+
+
 @contextmanager
 def section_panel(
     title_key: str | None = None, *, kicker_key: str | None = None, icon: str | None = None, classes: str = ""

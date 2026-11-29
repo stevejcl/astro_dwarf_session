@@ -39,6 +39,7 @@ from components import dwarf_media, scope_archive
 from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.themes import page_kicker, theme_banner
 
 
 def _thumbnail_url(dwarf_ip: str, path: str) -> str:
@@ -232,13 +233,16 @@ def build_explorer_page() -> None:
             session = None
 
         with ui.column().classes(
-            "w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
+            "ads-page w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
         ):
+            theme_banner()
             with ui.row().classes("items-center justify-between w-full"):
                 ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}")).props(
                     "flat round"
                 )
-                ui.label(t("explorer_title")).classes("text-xl")
+                with ui.column().classes("gap-0"):
+                    page_kicker()
+                    ui.label(t("explorer_title")).classes("text-xl")
                 # Megastack (components/megastack.py): tick sessions of a target,
                 # the Dwarf stacks them together
                 megastack_toggle = ui.button(icon="auto_awesome_motion").props("flat round").tooltip(

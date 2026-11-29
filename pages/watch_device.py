@@ -54,6 +54,7 @@ from dwarf_python_api.get_config_data import config_to_dwarf_id_str
 from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme, theme_toggle_button
+from components.themes import page_kicker, theme_banner
 from components.status_banner import status_banner
 from device_registry import device_name
 from dwarf_session import _ir_filter_display_name
@@ -158,8 +159,9 @@ def build_watch_device_page() -> None:
         session = manager.get(dwarf_uid)
 
         with ui.column().classes(
-            "w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
+            "ads-page w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
         ):
+            theme_banner()
             with ui.row().classes("items-center justify-between w-full"):
                 ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/watch")).props(
                     "flat round"
@@ -171,6 +173,7 @@ def build_watch_device_page() -> None:
                 return
 
             name = device_name(session)
+            page_kicker()
             ui.label(name).classes("text-xl font-medium")
             ui.label(" · ".join(x for x in (
                 dwarf_uid if name != dwarf_uid else "",

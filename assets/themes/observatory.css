@@ -85,3 +85,13 @@ body .nicegui-content { background: var(--ads-page-bg) !important; }
 
 /* ---- footer */
 .ads-footer { border-top: 1px solid var(--astro-border); padding-top: 14px; }
+
+/* ---- the other pages (Programs, Explorer, Settings, Pairing, Sites, Logs, Watch…):
+   their cards, tabs and expansions get the same panel look */
+.ads-page .q-card, .ads-page .q-tab-panels, .ads-page .q-expansion-item {
+  border: 1px solid var(--astro-border); border-radius: var(--ads-radius); box-shadow: var(--ads-shadow);
+}
+.ads-page .q-card .q-card, .ads-page .q-tab-panels .q-card { box-shadow: none; }
+.ads-page .q-tabs { border-bottom: 1px solid var(--astro-border); }
+.ads-page .q-tab--active { color: var(--ads-accent); }
+.ads-page > .text-xl { letter-spacing: -.01em; }

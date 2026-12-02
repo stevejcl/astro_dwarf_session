@@ -47,7 +47,7 @@ from dwarf_python_api.lib.my_logger import (
     unregister_thread_device_label,
 )
 
-from components import connection_health, device_lock, device_task, scheduler_runner, native_schedule, scope_archive, task_check_cache
+from components import connection_health, device_lock, device_task, scheduler_runner, native_schedule, scope_archive, task_check_cache, raw_shots
 from components.native_schedule import parse_native_schedule_info
 from components.actions_section import build_actions_section
 from components.camera_stream import build_camera_stream_section
@@ -671,6 +671,16 @@ def build_session_page() -> None:
                     icon="photo_library",
                     on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/explorer"),
                 ).props("flat round")
+                # Raw images of the running capture (user-requested Dec 2026):
+                # only shown from the first shot of the running capture, updated by the poll below
+                raw_button = ui.button(
+                    icon="burst_mode",
+                    on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/raw"),
+                ).props("flat round").tooltip(t("raw_open"))
+                try:
+                    raw_button.set_visibility(raw_shots.capture_ready(get_manager().get(dwarf_uid)))
+                except KeyError:
+                    raw_button.set_visibility(False)
                 ui.button(
                     icon="settings",
                     on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/settings"),
@@ -1226,6 +1236,7 @@ def build_session_page() -> None:
                 if time.monotonic() - last_press[0] < _PRESS_QUIET_S or page_client.is_deleted:
                     return
                 session_view.refresh()
+                raw_button.set_visibility(raw_shots.capture_ready(session))
 
                 # Hide Camera Settings while a program is actively
                 # running (user-requested, Sep 2026): it's not relevant

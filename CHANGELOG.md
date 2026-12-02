@@ -3,6 +3,8 @@
 ## [Unreleased]
 
   ### Change
+    Add a control-app page that displays thumbnails from the running capture, with periodic refresh and a full-size image viewer.
+    The header button only appears from the first stacked image of the capture and disappears when it ends. Cache images and listings, register the API routes, and add English and French labels.
     Milky Way mosaic planner and combined programs page: pages of the app, the language in the link
     Both were standalone HTML pages, two full copies each (_fr and _en), opened in a new tab. They are now pages of the app (/mosaic-planner and /program-schedule): the same
     header with a Back button, the language menu, the light / dark mode, one HTML each with its texts in the locale files (a language added there is available in both pages).

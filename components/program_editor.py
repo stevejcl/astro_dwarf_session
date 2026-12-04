@@ -606,6 +606,45 @@ def build_program_editor(session, *, initial_program: dict | None = None, on_sav
         end_time_input.on_value_change(lambda _: _update_duration_estimate())
         _update_duration_estimate()
 
+        # With an end time, the count must not be the default 20 left as it
+        # is (user-reported Dec 2026): the program would stop after 20
+        # images, long before the end time. So the count follows the window
+        # - images fitting between the program's start time and the end
+        # time - until the user edits the count by hand (then it is
+        # deliberate, and left alone). A program opened with an end time
+        # already set has a deliberate count. "update:model-value" is the
+        # CLIENT's event (a typed value), not fired for the count set from
+        # here or by the planner.
+        # An upper bound: the goto, calibration and per-frame overhead come
+        # out of it - the capture stops at the end time if the count isn't
+        # reached (first of the two).
+        count_edited_by_hand = [bool((initial_end_time or "").strip())]
+        count_input.on("update:model-value", lambda _: count_edited_by_hand.__setitem__(0, True))
+
+        def _fill_count_from_end_time() -> None:
+            if count_edited_by_hand[0]:
+                return
+            end_text = (end_time_input.value or "").strip()
+            if not re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d", end_text):
+                return
+            try:
+                start = datetime.strptime(":".join((time_input.value or "").strip().split(":")[:2]), "%H:%M")
+                end = datetime.strptime(end_text, "%H:%M")
+            except ValueError:
+                return
+            seconds = (end - start).total_seconds()
+            if seconds == 0:
+                return                    # same time: no window (as the native schedule editor)
+            if seconds < 0:
+                seconds += 24 * 3600      # an end before the start is the next day
+            count = _count_for_duration(seconds)
+            if count is not None:
+                _set_total_count(count)
+
+        end_time_input.on_value_change(lambda _: _fill_count_from_end_time())
+        exposure_input.on_value_change(lambda _: _fill_count_from_end_time())
+        time_input.on_value_change(lambda _: _fill_count_from_end_time())
+
         with ui.row().classes("w-full gap-2") as ir_filter_section:
             ir_filter_input = ui.select(
                 _ir_filter_names(dwarf_type),
@@ -752,6 +791,8 @@ def build_program_editor(session, *, initial_program: dict | None = None, on_sav
         framing_x_input.on_value_change(lambda _: _sync_mosaic_stack_count())
         framing_y_input.on_value_change(lambda _: _sync_mosaic_stack_count())
         mosaic_count_input.on_value_change(lambda _: _sync_mosaic_stack_count())
+        # A mosaic's count per view typed by hand is deliberate too
+        mosaic_count_input.on("update:model-value", lambda _: count_edited_by_hand.__setitem__(0, True))
         _update_mosaic_visibility()
 
         def _refresh_camera_validation() -> None:

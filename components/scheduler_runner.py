@@ -957,6 +957,10 @@ def _resume_capture(dwarf_uid, session, dirs, filename, path, program, id_comman
 
         full_program = {"command": program}
         _set_dwarf_field(id_command, session)
+        # Same as a normal run: the actual filter / exposure / gain, read
+        # from the camera at the end (user-seen: a resumed run's card had
+        # none of it)
+        _capture_actual_camera_settings(id_command, session, is_wide=bool(take_widephoto and not take_photo))
         _capture_shots_result(id_command, session)
 
         if _runs.get(dwarf_uid) is not state:

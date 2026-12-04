@@ -113,6 +113,7 @@ from components.api_routes import register_api_routes
 from components.scheduler_loop import start_background_loop
 from pages.dashboard import build_dashboard_page
 from pages.explorer import build_explorer_page
+from components.raw_shots import build_raw_pages, register_raw_routes
 from pages.session import build_session_page
 from pages.programs import build_programs_page
 from pages.settings import build_settings_page
@@ -293,6 +294,7 @@ def main() -> None:
     # See components/api_routes.py's module docstring.
     register_api_routes()
     register_live_routes()
+    register_raw_routes()
 
     build_dashboard_page()
     build_explorer_page()
@@ -310,6 +312,8 @@ def main() -> None:
     build_watch_device_page()
     # Full-screen live stacking view, control and watch (components/live_view.py)
     build_live_pages()
+    # Raw images (thumbnail folder) of the running capture (control app only)
+    build_raw_pages()
 
     # Global, client-independent (see components/scheduler_loop.py's
     # module docstring for why app.timer, not ui.timer) - a scheduled

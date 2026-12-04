@@ -23,6 +23,10 @@
     Watch page: with no capture running it shows the live view (it showed "No stacked image yet" outside a session); the stacked image is shown while a capture or a program runs, and the page switches by itself when it starts or ends.
 
   ### Change
+    Add a control-app page that displays thumbnails from the running capture, with periodic refresh and a full-size image viewer.
+    The header button only appears from the first stacked image of the capture and disappears when it ends. Cache images and listings, register the API routes, and add English and French labels.
+    Derive the default image count from the end-time window until the user edits it.
+    Capture camera settings for resumed runs, and display programmed exposure and gain when actual values are unavailable.
     Milky Way mosaic planner and combined programs page: pages of the app, the language in the link
     Both were standalone HTML pages, two full copies each (_fr and _en), opened in a new tab. They are now pages of the app (/mosaic-planner and /program-schedule): the same
     header with a Back button, the language menu, the light / dark mode, one HTML each with its texts in the locale files (a language added there is available in both pages).

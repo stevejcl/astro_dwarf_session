@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+  ### BugFix
+    Watch page: with no capture running it shows the live view (it showed "No stacked image yet" outside a session); the stacked image is shown while a capture or a program runs, and the page switches by itself when it starts or ends.
+
   ### Change
     Add a control-app page that displays thumbnails from the running capture, with periodic refresh and a full-size image viewer.
     The header button only appears from the first stacked image of the capture and disappears when it ends. Cache images and listings, register the API routes, and add English and French labels.

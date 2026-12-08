@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [3.2.9] - 2026-12-08]
 
   ### BugFix
     Watch page: with no capture running it shows the live view (it showed "No stacked image yet" outside a session); the stacked image is shown while a capture or a program runs, and the page switches by itself when it starts or ends.

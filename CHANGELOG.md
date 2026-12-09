@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.2.10] - 2026-12-09
+
+  ### Change
+    Native Schedule: the variable star button (minimum / maximum of an eclipsing binary), as in the program editor. It fills the target, sets the window around the minimum as start / end time and the photometry filter (VIS on the Dwarf 3, IR cut on the Dwarf 2). Shown when the feature is turned on from the Programs page.
+    Native Schedule: the "Keep in my objects" checkbox of the program editor. The target (Stellarium, variable star, recent or typed in) is kept in "Pick from catalog" - My objects when the task is added to the schedule; hidden for a catalog object.
+
 ## [3.2.9] - 2026-12-08
 
   ### BugFix

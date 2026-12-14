@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.2.11] - 2026-12-14
+
+  ### Add
+    Spots and horizons: see from which place a target is visible the longest
+    On the Sites page, each site can now hold several spots (terrace, bottom of the garden...), each with its horizon imported from a .hrz file ("azimuth altitude" lines, as written by N.I.N.A.).
+    In the altitude planner (program editor and native schedule), a target then counts as visible only when it is above both the minimum altitude and the spot's horizon. The spots of the site are ranked by the longest continuous slot, the best one is selected by default, and the horizon under the target is drawn on the chart. "Use best slot" applies the slot of the selected spot.
+    The spots used are those of the sites within 2 km of the device's configured position. They are stored in spots.json, next to sites.json. Without spots nothing changes.
+
+    Spots: build the horizon from capture photos
+    A spot can also be created from the zip of a capture folder (wide-angle photos taken all round, plus capture.json): the app assembles the panorama, finds the top of the trees and roofs, shows it for checking with optional manual corrections, then saves the spot. Adds numpy and Pillow to the requirements. The photos are placed from the points they have in common (OpenCV, added to the requirements), not only from the motor angles: the Dwarf Mini turns for a duration and can be 25 degrees off. The first photo gives South, the pitch motor the vertical.
+
+    Spots: capture the horizon from the app
+    Sites page, "Capture the horizon with a Dwarf" (Dwarf 3 or Dwarf Mini, connected): the app levels the Dwarf, the user faces it South, then it takes 12 wide-angle photos per row all round, with progress and a stop button, and opens the check of the computed horizon. The capture is also saved in horizon_captures/, and a complete capture saves its spot by itself, even when nobody is watching (an existing spot of the same name is kept, the new one gets the date). Missing packages are reported before the capture starts, not after it.
+
+    Spots: export to Stellarium
+    Each spot can be downloaded as a Stellarium landscape (zip of a folder with landscape.ini and the .hrz horizon), with the site's location, to install from Stellarium's Landscape options. In the app's own window, a Save dialog asks where to write it.
+
 ## [3.2.10] - 2026-12-09
 
   ### Change

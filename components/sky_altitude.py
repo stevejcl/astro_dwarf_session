@@ -18,6 +18,8 @@ import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone, tzinfo
 
+from spot_registry import horizon_at
+
 _DEG = math.pi / 180.0
 
 # Sun altitude below which the sky counts as "dark", per darkness choice.
@@ -113,8 +115,11 @@ class NightPlan:
     dark_end: datetime | None = None
     transit_time: datetime | None = None
     max_altitude: float | None = None
-    # Contiguous windows where the target is >= min_altitude AND the Sun
-    # is below the chosen darkness level, longest first.
+    # Lowest altitude usable at each time: min_altitude, or the spot's
+    # horizon in the target's direction when that is higher.
+    floor: list[float] = field(default_factory=list)
+    # Contiguous windows where the target is >= floor AND the Sun is
+    # below the chosen darkness level, longest first.
     slots: list[tuple[datetime, datetime]] = field(default_factory=list)
     moon_illumination: float = 0.0  # 0..1 at local midnight
     moon_separation: float | None = None  # deg, at local midnight
@@ -122,6 +127,14 @@ class NightPlan:
     @property
     def best_slot(self) -> tuple[datetime, datetime] | None:
         return self.slots[0] if self.slots else None
+
+    @property
+    def longest_duration(self) -> timedelta:
+        return self.slots[0][1] - self.slots[0][0] if self.slots else timedelta()
+
+    @property
+    def total_duration(self) -> timedelta:
+        return sum((end - start for start, end in self.slots), timedelta())
 
 
 def to_utc(local_naive: datetime, tz: tzinfo | None = None) -> datetime:
@@ -142,11 +155,14 @@ def compute_night_plan(
     darkness: str = "astronomical",
     step_minutes: int = 5,
     tz: tzinfo | None = None,
+    horizon: list[float] | None = None,
 ) -> NightPlan:
     """night_of: any naive local datetime on the evening's DATE - the
     curve runs from 12:00 that day to 12:00 the next, so a night that
     crosses midnight stays on one chart. tz: the timezone night_of and
-    every returned time are wall-clock times in (None = this PC's)."""
+    every returned time are wall-clock times in (None = this PC's).
+    horizon: a spot's 360 altitudes (spot_registry.py) - the target must
+    also be above it."""
     sun_limit = DARKNESS_LEVELS.get(darkness, DARKNESS_LEVELS["astronomical"])
     ra_deg = (float(ra_hours) * 15.0) % 360.0
     dec_deg = float(dec_deg)
@@ -184,9 +200,13 @@ def compute_night_plan(
     plan.transit_time = plan.times[best_i]
 
     # Usable slots: dark AND high enough.
+    plan.floor = [
+        min_altitude if horizon is None else max(min_altitude, horizon_at(horizon, az))
+        for az in plan.target_az
+    ]
     current: list[int] = []
     slots: list[tuple[datetime, datetime]] = []
-    for i, ok in enumerate(d and a >= min_altitude for d, a in zip(dark, plan.target_alt)):
+    for i, ok in enumerate(d and a >= f for d, a, f in zip(dark, plan.target_alt, plan.floor)):
         if ok:
             current.append(i)
         elif current:
@@ -204,3 +224,16 @@ def compute_night_plan(
     plan.moon_illumination = (1 - math.cos(elongation)) / 2
     plan.moon_separation = angular_separation_deg(ra_deg, dec_deg, mra, mdec)
     return plan
+
+
+def rank_spots(ra_hours, dec_deg, latitude, longitude, night_of, spots, **options):
+    """[(spot, NightPlan)] for spots with a .name and a .horizon, best
+    first: longest continuous slot, then total visible time. Takes the
+    options of compute_night_plan."""
+    ranked = [
+        (spot, compute_night_plan(ra_hours, dec_deg, latitude, longitude, night_of,
+                                  horizon=spot.horizon, **options))
+        for spot in spots
+    ]
+    ranked.sort(key=lambda item: (item[1].longest_duration, item[1].total_duration), reverse=True)
+    return ranked

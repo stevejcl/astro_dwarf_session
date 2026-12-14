@@ -18,7 +18,8 @@ from components.dso_catalog import add_on_path, catalog_source, load_catalog, ma
 from components.i18n import t
 import json
 
-from components.sky_altitude import compass_index, compute_night_plan
+from components.sky_altitude import compass_index, compute_night_plan, rank_spots
+from spot_registry import horizon_at, spots_near
 
 _TYPE_CATEGORIES = ("galaxies", "nebulae", "clusters", "stars")
 
@@ -538,6 +539,11 @@ def _fmt(dt: Optional[datetime]) -> str:
     return dt.strftime("%H:%M") if dt else "-"
 
 
+def _duration(delta: timedelta) -> str:
+    hours, minutes = divmod(int(delta.total_seconds()) // 60, 60)
+    return f"{hours} h {minutes:02d}"
+
+
 def build_altitude_panel(
     session,
     *,
@@ -556,6 +562,7 @@ def build_altitude_panel(
     planned that night (the native schedule's other targets) - drawn on
     the chart so the next target can be fitted around them."""
     state: dict = {"plan": None}
+    auto_spot, no_spot = "auto", "none"
 
     with ui.expansion(t("planner_title"), icon="show_chart").classes("w-full") as panel:
         with ui.row().classes("w-full gap-2 items-end"):
@@ -569,6 +576,10 @@ def build_altitude_panel(
                 value="astronomical",
                 label=t("planner_darkness"),
             ).classes("w-56")
+            # shown only when the device's site has spots with a horizon
+            spot_select = ui.select({auto_spot: t("planner_spot_auto")}, value=auto_spot,
+                                    label=t("planner_spot")).classes("w-56")
+            spot_select.set_visibility(False)
         message = ui.label("").classes("text-xs text-grey-6")
         chart = ui.echart({
             "animation": False,
@@ -580,6 +591,7 @@ def build_altitude_panel(
             "series": [],
         }).classes("w-full h-64")
         summary = ui.label("").classes("text-sm")
+        ranking = ui.column().classes("w-full gap-0")
         with ui.row().classes("w-full gap-2 items-center"):
             use_best = ui.button(t("planner_use_best"), icon="schedule").props("flat dense")
             ui.label(t("planner_click_hint")).classes("text-xs text-grey-6")
@@ -589,6 +601,7 @@ def build_altitude_panel(
         message.set_text(text)
         chart.set_visibility(False)
         summary.set_text("")
+        ranking.clear()
         use_best.disable()
 
     def refresh() -> None:
@@ -601,17 +614,47 @@ def build_altitude_panel(
             _set_empty(t("planner_no_location"))
             return
         night = get_night()
-        plan = compute_night_plan(
-            target[0],
-            target[1],
-            location[0],
-            location[1],
-            night,
-            min_altitude=float(min_alt_input.value or 0),
-            darkness=darkness.value,
-            tz=tz,
-        )
+        options = {"min_altitude": float(min_alt_input.value or 0), "darkness": darkness.value, "tz": tz}
+        spots = spots_near(location[0], location[1])
+        several_sites = len({s.site for s in spots}) > 1
+        labels_of = {f"{s.site}/{s.name}": f"{s.site} - {s.name}" if several_sites else s.name for s in spots}
+        choices = {auto_spot: t("planner_spot_auto"), no_spot: t("planner_spot_none"), **labels_of}
+        if spot_select.value not in choices:
+            spot_select.value = auto_spot
+        spot_select.set_options(choices)
+        spot_select.set_visibility(bool(spots))
+
+        ranked = rank_spots(target[0], target[1], location[0], location[1], night, spots, **options)
+        chosen = None
+        if spot_select.value == auto_spot:
+            chosen = ranked[0] if ranked else None
+        elif spot_select.value != no_spot:
+            chosen = next((item for item in ranked
+                           if f"{item[0].site}/{item[0].name}" == spot_select.value), None)
+        if chosen:
+            spot, plan = chosen
+        else:
+            spot = None
+            plan = compute_night_plan(target[0], target[1], location[0], location[1], night, **options)
         state["plan"] = plan
+
+        ranking.clear()
+        with ranking:
+            if ranked:
+                ui.label(t("planner_spot_ranking")).classes("text-sm text-grey-6")
+            for position, (other, other_plan) in enumerate(ranked, 1):
+                key = f"{other.site}/{other.name}"
+                if other_plan.best_slot:
+                    text = t("planner_spot_line", name=labels_of[key],
+                             duration=_duration(other_plan.longest_duration),
+                             start=_fmt(other_plan.best_slot[0]), end=_fmt(other_plan.best_slot[1]),
+                             total=_duration(other_plan.total_duration))
+                else:
+                    text = t("planner_spot_never", name=labels_of[key])
+                selected = spot is not None and key == f"{spot.site}/{spot.name}"
+                row = ui.label(f"{position}. {text}").classes(
+                    "text-sm cursor-pointer" + (" font-bold" if selected else ""))
+                row.on("click", lambda _e, k=key: spot_select.set_value(k))
         if tz is None:
             message.set_text(t("planner_night_of", date=night.strftime("%Y-%m-%d")))
         else:
@@ -678,6 +721,14 @@ def build_altitude_panel(
         }
 
         floor = float(min_alt_input.value or 0)
+        # the spot's horizon under the target, as it moves round the sky
+        horizon_name = t("planner_horizon", name=spot.name) if spot else t("planner_horizon", name="-")
+        horizon_points = [round(horizon_at(spot.horizon, az), 1) for az in plan.target_az] if spot else []
+        chart.options["legend"] = {
+            "top": 0,
+            "data": [target_name, t("planner_moon", pct=round(plan.moon_illumination * 100)), t("planner_sun")]
+            + ([horizon_name] if spot else []),
+        }
         chart.options["xAxis"]["data"] = labels
         chart.options["series"] = [
             {
@@ -717,6 +768,15 @@ def build_altitude_panel(
                 "lineStyle": {"width": 1, "color": "#f0b840"},
                 "itemStyle": {"color": "#f0b840"},
             },
+            {
+                "name": horizon_name,
+                "type": "line",
+                "showSymbol": False,
+                "data": horizon_points,
+                "lineStyle": {"width": 1, "color": "#6b8e5a"},
+                "itemStyle": {"color": "#6b8e5a"},
+                "areaStyle": {"color": "rgba(107,142,90,0.25)", "origin": "start"},
+            },
         ]
         chart.update()
 
@@ -735,7 +795,8 @@ def build_altitude_panel(
             bits.append(t("planner_best_slot", start=_fmt(plan.best_slot[0]), end=_fmt(plan.best_slot[1])))
             use_best.enable()
         else:
-            bits.append(t("planner_no_slot", alt=round(floor)))
+            bits.append(t("planner_no_slot_spot", name=spot.name) if spot
+                        else t("planner_no_slot", alt=round(floor)))
             use_best.disable()
         bits.append(t(
             "planner_moon_info",
@@ -760,4 +821,5 @@ def build_altitude_panel(
     chart.on_point_click(_on_point_click)
     min_alt_input.on_value_change(lambda _: refresh())
     darkness.on_value_change(lambda _: refresh())
+    spot_select.on_value_change(lambda _: refresh())
     return panel, refresh

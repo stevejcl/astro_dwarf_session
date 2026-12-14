@@ -24,3 +24,5 @@ version.py
 /dist
 /sync_backups
 /AstroDwarfUI-unknown
+/spots.json
+/horizon_captures/

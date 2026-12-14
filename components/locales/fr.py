@@ -522,7 +522,7 @@ TRANSLATIONS: dict[str, str] = {
     "spots_corrections":            "Corrections, une par ligne : azimut de d\u00e9but, azimut de fin, hauteur",
     "spots_corrections_apply":      "Voir les corrections",
     "spots_corrections_invalid":    "Correction illisible : {line}",
-    "spots_scan_missing":           "Calcul de l'horizon impossible : installez {packages} (pip install -r requirements.txt), puis red\u00e9marrez l'application.",
+    "spots_scan_missing":           "Calcul de l'horizon impossible : installez {packages} (pip install -r requirements.txt ; pour dwarf_python_api : requirements-local.txt), puis red\u00e9marrez l'application.",
     "spots_scan_no_opencv":         "OpenCV n'est pas install\u00e9 (opencv-python-headless) : les photos ne seront pas recal\u00e9es sur leurs points communs, et les azimuts d'un Dwarf Mini peuvent \u00eatre tr\u00e8s faux.",
     "spots_capture_kept":           "D\u00e9j\u00e0 enregistr\u00e9 sous \u00ab {name} \u00bb. N'enregistrez \u00e0 nouveau que pour appliquer des corrections ou le renommer.",
     "spots_capture_aligned":        "{count} photos sur {total} plac\u00e9es d'apr\u00e8s leurs points communs (la premi\u00e8re donne la direction : plein Sud sur le Dwarf Mini).",

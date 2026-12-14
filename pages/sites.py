@@ -59,7 +59,7 @@ def _keep_capture(data: bytes, site_name: str, name: str, saved: str | None = No
     """Computes and saves the spot of a finished capture, without the page.
     An existing spot of that name is left alone: the new one gets the date.
     `saved` is the name already used for this capture. Returns (built, name)."""
-    from components import horizon_builder
+    from dwarf_python_api.lib import horizon_builder
 
     built = horizon_builder.build_from_zip(data)
     if saved is None:
@@ -77,7 +77,7 @@ async def _review_capture(data: bytes, site_name: str, default_name: str, on_sav
     `saved` is the spot already saved for this capture (_keep_capture)."""
     try:
         # numpy and Pillow are only needed here
-        from components import horizon_builder
+        from dwarf_python_api.lib import horizon_builder
     except ImportError as exc:
         ui.notify(t("spots_capture_missing", error=str(exc)), type="negative")
         return

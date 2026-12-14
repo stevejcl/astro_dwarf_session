@@ -16,6 +16,7 @@
 
     Spots: export to Stellarium
     Each spot can be downloaded as a Stellarium landscape (zip of a folder with landscape.ini and the .hrz horizon), with the site's location, to install from Stellarium's Landscape options. In the app's own window, a Save dialog asks where to write it.
+    The horizon computation and photo alignment are in dwarf_python_api (lib/horizon_builder.py, lib/horizon_align.py): update the library with requirements-local.txt.
 
 ## [3.2.10] - 2026-12-09
 

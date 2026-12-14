@@ -16,7 +16,8 @@ SLOT = "sites.horizon_capture"
 
 
 # import name -> package: without the first ones no horizon can be computed
-NEEDED = {"numpy": "numpy", "PIL": "pillow"}
+NEEDED = {"numpy": "numpy", "PIL": "pillow",
+          "dwarf_python_api.lib.horizon_builder": "dwarf_python_api"}
 
 
 def _missing(modules: dict[str, str]) -> list[str]:

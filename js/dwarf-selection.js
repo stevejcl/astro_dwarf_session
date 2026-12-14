@@ -1,5 +1,7 @@
 /* =====================================================================
-   "My Dwarf list" - the user's own choice of catalogue objects (1 to 5),
+   "My Dwarf list" - the user's own choice of catalogue objects (1 to 10 -
+   5 until Dec 2026, raised once the targets could be shared between
+   several Dwarfs),
    programmed to the Dwarf like the Best-of-Tonight plan (user-requested
    Oct 2026).
 
@@ -16,6 +18,9 @@
      as the plan's "Program session to the Dwarf" button.
    - Rig: the catalogue's rig filter when it is a Dwarf (D3 / DMINI),
      else Dwarf 3.
+   - In that panel the person picks the Dwarf and its spot: every window
+     is then recomputed from that Dwarf's site with the spot's horizon,
+     and the targets can be sent in batches to several Dwarfs.
 
    Uses catalog.html globals (classic script, same global scope):
    _mosaicTarget, ATLAS_FULL, RIG_GROUPS, filterRig, getActiveLocation,
@@ -25,7 +30,7 @@
    ===================================================================== */
 
 var DWSEL_KEY = 'dso_dwarf_selection';
-var DWSEL_MAX = 5;
+var DWSEL_MAX = 10;
 
 function _dwselLoad() {
   try { var v = JSON.parse(localStorage.getItem(DWSEL_KEY)); return Array.isArray(v) ? v.slice(0, DWSEL_MAX) : []; }
@@ -126,8 +131,9 @@ function _dwselRenderPanel() {
   h += '<div style="display:flex;gap:8px;margin-top:10px">' +
     '<button type="button" id="dwsel-program" class="btn-plan-mosaic" style="margin-top:0;flex:1">Program to the Dwarf</button>' +
     '<button type="button" id="dwsel-clear" class="btn-plan-mosaic" style="margin-top:0">Clear</button></div>' +
-    '<div style="font-size:11px;color:var(--text3,#7c8aa5);margin-top:8px">Tonight at the active site, ' + _dwselEsc(_dwselRig().key) +
-    ' rig: each object\'s usable window, filter and exposure as in Best of Tonight.</div>';
+    '<div style="font-size:11px;color:var(--text3,#7c8aa5);margin-top:8px">Tonight, ' + _dwselEsc(_dwselRig().key) +
+    ' rig: filter and exposure as in Best of Tonight. Next, pick the Dwarf and its spot: each target\'s ' +
+    'visibility is shown from there, and the targets can be shared between several Dwarfs.</div>';
   panel.innerHTML = h;
   panel.style.display = '';
 }

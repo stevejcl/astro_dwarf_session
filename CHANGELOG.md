@@ -18,6 +18,12 @@
     Each spot can be downloaded as a Stellarium landscape (zip of a folder with landscape.ini and the .hrz horizon), with the site's location, to install from Stellarium's Landscape options. In the app's own window, a Save dialog asks where to write it.
     The horizon computation and photo alignment are in dwarf_python_api (lib/horizon_builder.py, lib/horizon_align.py): update the library with requirements-local.txt.
 
+    Catalog: share the targets between several Dwarfs, one spot each
+    "Program session to the Dwarf" (Best of Tonight and "My Dwarf list") now starts with the Dwarf, then its spot (remembered per Dwarf). The windows are computed from that Dwarf's site with the spot's horizon (and 20 degrees minimum), with a warning when the catalog's site is more than 2 km away. Each target shows whether it is visible, partly masked (with the share) or masked on its slot; a target masked all night from the spot is unticked.
+    Targets already given to a Dwarf (on the device or waiting to be synced) are flagged and unticked; after a send the panel stays open, the targets sent are marked, and the next Dwarf gets the rest.
+    No overlap: the slots are placed around the tasks already on that Dwarf or waiting for it, and astro_dwarf_session refuses a schedule overlapping a task on the device. A schedule queued while another one waits for the same Dwarf is added to it when they do not overlap, instead of replacing it.
+    "My Dwarf list" holds 10 objects (was 5). New routes /api/spots and /api/assigned.
+
 ## [3.2.10] - 2026-12-09
 
   ### Change

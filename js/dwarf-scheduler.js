@@ -396,7 +396,105 @@ function _dwarfSequenceTasks(tasks, busy) {
   });
   const placed = best.slots.slice().sort((a, b) => a.start - b.start)
     .map(s => ({ ...strip(s.t), startTime: Math.round(s.start), endTime: Math.round(s.end) }));
-  return { placed: placed, unplaced: best.unplaced.map(strip) };
+  return { placed: placed, unplaced: best.unplaced.map(strip), score: best.score };
+}
+
+/* ---------- Sharing the targets between the Dwarfs (user-requested Dec 2026) ----------
+   members: [{uid, ctx, model}] - each Dwarf with its spot (ctx as the
+   panel builds it, busy included). Each target goes to one Dwarf: the
+   one from which it can be placed (visible from its spot, free time in
+   its window), so that the most targets are shot, then with the most
+   balanced slots (the sum of every Dwarf's _dwarfPlacementScore). */
+
+function _dwarfCanTake(member, task) {
+  // The VIS filter is on the Dwarf 3 only (FILTER_CATALOG's rigAvailability)
+  if (task.filterModeName === 'VIS Filter' && !/3/.test(member.model || '')) return false;
+  return task.ra != null && task.dec != null && !task._never;
+}
+
+function _dwarfShare(plans, members) {
+  const tasks = {};   // uid -> planId -> task computed from that Dwarf's spot
+  members.forEach(m => {
+    tasks[m.uid] = {};
+    plans.forEach(p => { tasks[m.uid][p.id] = _dwarfTaskFromPlan(p, m.ctx); });
+  });
+  const eligible = {};
+  plans.forEach(p => { eligible[p.id] = members.filter(m => _dwarfCanTake(m, tasks[m.uid][p.id])); });
+
+  const memo = new Map();
+  const evalSet = (m, ids) => {
+    const key = m.uid + '|' + ids.slice().sort().join(',');
+    if (!memo.has(key)) {
+      memo.set(key, ids.length ? _dwarfSequenceTasks(ids.map(id => tasks[m.uid][id]), m.ctx.busy)
+                               : { placed: [], unplaced: [], score: 0 });
+    }
+    return memo.get(key);
+  };
+  const owner = {};   // planId -> uid (or absent)
+  const setOf = uid => plans.filter(p => owner[p.id] === uid).map(p => p.id);
+  const total = () => members.reduce((sum, m) => sum + evalSet(m, setOf(m.uid)).score, 0);
+
+  // Greedy: the targets with the fewest Dwarfs able to take them, then
+  // the shortest windows, first; each to the Dwarf where it adds most.
+  const order = plans.filter(p => eligible[p.id].length).sort((a, b) =>
+    eligible[a.id].length - eligible[b.id].length ||
+    Math.min.apply(null, eligible[a.id].map(m => tasks[m.uid][a.id]._usableEnd - tasks[m.uid][a.id]._usableStart)) -
+    Math.min.apply(null, eligible[b.id].map(m => tasks[m.uid][b.id]._usableEnd - tasks[m.uid][b.id]._usableStart)));
+  order.forEach(p => {
+    let best = null;
+    eligible[p.id].forEach(m => {
+      const ids = setOf(m.uid);
+      const gain = evalSet(m, ids.concat([p.id])).score - evalSet(m, ids).score;
+      if (!best || gain > best.gain + 1e-9) best = { uid: m.uid, gain: gain };
+    });
+    if (best) owner[p.id] = best.uid;
+  });
+  // Then move one target at a time to another Dwarf while it improves,
+  for (let pass = 0; pass < 4; pass++) {
+    let improved = false;
+    order.forEach(p => {
+      const from = owner[p.id];
+      let bestScore = total(), bestUid = from;
+      eligible[p.id].forEach(m => {
+        if (m.uid === from) return;
+        owner[p.id] = m.uid;
+        const sc = total();
+        if (sc > bestScore + 1e-6) { bestScore = sc; bestUid = m.uid; }
+      });
+      owner[p.id] = bestUid;
+      if (bestUid !== from) improved = true;
+    });
+    // and swap two targets between two Dwarfs while it improves (one move
+    // alone can miss it: each Dwarf's other target then fills its gap)
+    order.forEach((p, i) => order.slice(i + 1).forEach(q => {
+      const a = owner[p.id], b = owner[q.id];
+      if (!a || !b || a === b) return;
+      if (!eligible[p.id].some(m => m.uid === b) || !eligible[q.id].some(m => m.uid === a)) return;
+      const before = total();
+      owner[p.id] = b; owner[q.id] = a;
+      if (total() > before + 1e-6) improved = true;
+      else { owner[p.id] = a; owner[q.id] = b; }
+    }));
+    if (!improved) break;
+  }
+
+  const byUid = {};
+  const placedIds = new Set();
+  members.forEach(m => {
+    const ids = setOf(m.uid);
+    const r = evalSet(m, ids);
+    const placed = new Set(r.placed.map(t => t.planId));
+    byUid[m.uid] = plans.filter(p => placed.has(p.id));
+    placed.forEach(id => placedIds.add(id));
+  });
+  return {
+    byUid: byUid,   // uid -> the plans that Dwarf shoots
+    unassigned: plans.filter(p => !placedIds.has(p.id)).map(p => ({
+      plan: p,
+      // why: masked from every spot (or VIS on no Dwarf 3), else no free time
+      never: !eligible[p.id].length,
+    })),
+  };
 }
 
 function _dwarfBuild(plans, meta, ctx) {
@@ -477,6 +575,25 @@ function _dwarfSetSpotChoice(uid, key) {
 }
 function _dwarfSpotKey(s) { return s.site + '/' + s.name; }
 
+function _dwarfSpotOf(uid, info) {
+  // The spot remembered for this Dwarf, else the first of its site ("" = none)
+  const keys = ((info && info.spots) || []).map(_dwarfSpotKey).concat(['']);
+  const saved = _dwarfSpotChoices()[uid];
+  return (saved != null && keys.indexOf(saved) >= 0) ? saved : keys[0];
+}
+
+// "All Dwarfs - share the targets automatically" in the Dwarf list, and
+// the Dwarfs left out of the sharing (unticked there, remembered).
+const _DWARF_SHARE = '__share__';
+const DWARF_SHARE_OFF_KEY = 'dso_dwarf_share_off';
+
+function _dwarfShareOff() {
+  try { const v = JSON.parse(localStorage.getItem(DWARF_SHARE_OFF_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+function _dwarfSetShareOff(uids) {
+  try { localStorage.setItem(DWARF_SHARE_OFF_KEY, JSON.stringify(uids)); } catch (e) {}
+}
+
 function _dwarfKm(lat1, lon1, lat2, lon2) {
   const north = (lat1 - lat2) * 111.2;
   const east = (lon1 - lon2) * 111.2 * Math.cos(lat1 * Math.PI / 180);
@@ -512,21 +629,25 @@ function _dwarfVisibilityCell(t, ctx, on) {
 }
 
 function _dwarfSummaryHtml(rows, ctx) {
-  // rows: [{t (task), on (ticked), placed (has a slot), tags (html)}] -
+  // rows: [{t (task), on (ticked), placed (has a slot), tags (html),
+  // dwarf? (shared: who shoots it), ctx? (that Dwarf's), vis? (html)}] -
   // the scheduled ones, then the ticked ones left without free time, then
   // the unticked ones greyed (no slot) so they can be ticked again.
+  const withDwarf = rows.some(r => r.dwarf !== undefined);
   const row = r => {
     const t = r.t;
     const when = r.placed ? _dwarfHhmm(t.startTime) + '–' + _dwarfHhmm(t.endTime)
-      : (r.on ? '<span style="color:var(--red,#e05a5a)">no free time</span>' : 'left out');
+      : (r.on ? '<span style="color:var(--red,#e05a5a)">' + (r.why || 'no free time') + '</span>' : 'left out');
     return '<tr' + (r.placed ? '' : ' style="opacity:' + (r.on ? '.8' : '.45') + '"') + '><td><input type="checkbox" class="dwarf-task-checkbox" data-plan-id="' +
       escapeHtml(t.planId) + '"' + (r.on ? ' checked' : '') + '></td>' +
-      '<td>' + escapeHtml(t.name) + r.tags + '</td><td>' + when + '</td>' +
-      '<td>' + _dwarfVisibilityCell(t, ctx, r.placed) + '</td>' +
+      '<td>' + escapeHtml(t.name) + r.tags + '</td>' +
+      (withDwarf ? '<td>' + escapeHtml(r.dwarf || '—') + '</td>' : '') +
+      '<td>' + when + '</td>' +
+      '<td>' + (r.vis !== undefined ? r.vis : _dwarfVisibilityCell(t, r.ctx || ctx, r.placed)) + '</td>' +
       '<td>' + escapeHtml(t.shutterName || '—') + 's @ ' + escapeHtml(t.gainName || '—') + '</td>' +
       '<td>' + escapeHtml(t.filterModeName || '—') + '</td></tr>';
   };
-  return '<table class="dwarf-sched-table"><thead><tr><th></th><th>Target</th><th>Window</th><th>From the spot</th><th>Exp/Gain</th><th>Filter</th></tr></thead>' +
+  return '<table class="dwarf-sched-table"><thead><tr><th></th><th>Target</th>' + (withDwarf ? '<th>Dwarf</th>' : '') + '<th>Window</th><th>From the spot</th><th>Exp/Gain</th><th>Filter</th></tr></thead>' +
          '<tbody>' + rows.map(row).join('') + '</tbody></table>';
 }
 
@@ -580,6 +701,7 @@ export function openDwarfProgramPanel(plans, meta) {
         '<div style="font-size:11px;color:var(--text3,#4a6a95)">Its spot (horizon):</div>' +
         '<select id="dwarf-spot-select" style="' + selectCss + '"></select>' +
       '</div>' +
+      '<div id="dwarf-share-row" style="display:none;margin:0 0 10px"></div>' +
       '<div id="dwarf-dynamic-region"></div>' +
       '<div style="margin-top:14px;font-size:11px;color:var(--text3,#4a6a95)">astro_dwarf_session URL (run it with a fixed --port):</div>' +
       '<input id="dwarf-bridge-url" type="text" value="' + escapeHtml(_dwarfBridgeUrl()) +
@@ -611,14 +733,20 @@ export function openDwarfProgramPanel(plans, meta) {
   const select = document.getElementById('dwarf-target-select');
   const spotRow = document.getElementById('dwarf-spot-row');
   const spotSelect = document.getElementById('dwarf-spot-select');
+  const shareRow = document.getElementById('dwarf-share-row');
   let stalenessWarning = null;
+  let shared = null;      // share mode: [{uid, ctx, sched, label}] built by rebuildShare()
+
+  const isShare = () => select.value === _DWARF_SHARE;
 
   function currentCtx() {
-    // Where the chosen Dwarf is set up, its spot and the time already
-    // taken on it. Falls back to the catalog's active site when the Dwarf
-    // has no location (or is a virtual "auto" entry, resolved only at
-    // send time).
-    const uid = select.value;
+    return ctxFor(select.value, spotSelect.value);
+  }
+
+  function ctxFor(uid, spotKey) {
+    // Where this Dwarf is set up, its spot and the time already taken on
+    // it. Falls back to the catalog's active site when the Dwarf has no
+    // location (or is a virtual "auto" entry, resolved only at send time).
     const dev = devices.find(d => d.dwarfUid === uid) || null;
     const site = (typeof getActiveLocation === 'function') ? getActiveLocation() : null;
     const c = {
@@ -633,7 +761,7 @@ export function openDwarfProgramPanel(plans, meta) {
       c.lat = info.latitude; c.lon = info.longitude; c.fromDwarf = true;
       c.siteName = info.site || c.deviceName;
     }
-    const spot = ((info && info.spots) || []).find(s => _dwarfSpotKey(s) === spotSelect.value);
+    const spot = ((info && info.spots) || []).find(s => _dwarfSpotKey(s) === spotKey);
     if (spot) { c.horizon = spot.horizon; c.spotName = spot.name; }
     c.busy = ((assigned[uid] && assigned[uid].tasks) || []).concat(sentTasks[uid] || []);
     return c;
@@ -648,7 +776,85 @@ export function openDwarfProgramPanel(plans, meta) {
     return out;
   }
 
+  function tagsFor(planId) {
+    const p = valid.find(x => x.id === planId);
+    if (!p) return '';
+    if (sentTo[planId]) return '<div style="font-size:11px;color:var(--teal,#4fd8c8)">→ sent to ' + escapeHtml(sentTo[planId]) + '</div>';
+    return givenTo(p).map(g => '<div style="font-size:11px;color:#e0a050">already on ' + escapeHtml(g.name) + ' ' +
+      _dwarfHhmm(g.start) + '–' + _dwarfHhmm(g.end) + (g.source === 'pending' ? ' (waiting to sync)' : '') + '</div>').join('');
+  }
+
+  function shareMembers() {
+    // The Dwarfs taking part, each with its spot: ticked in the list,
+    // with a location (needed to know what they see).
+    const off = _dwarfShareOff();
+    return devices.filter(d => !d.virtual && off.indexOf(d.dwarfUid) < 0)
+      .filter(d => spotsByUid[d.dwarfUid] && spotsByUid[d.dwarfUid].latitude != null)
+      .map(d => ({ uid: d.dwarfUid, model: d.model, ctx: ctxFor(d.dwarfUid, _dwarfSpotOf(d.dwarfUid, spotsByUid[d.dwarfUid])) }));
+  }
+
+  function rebuildShare() {
+    // Share mode: the ticked targets go each to one Dwarf (_dwarfShare),
+    // one schedule per Dwarf.
+    const members = shareMembers();
+    ctx = members.length ? members[0].ctx : currentCtx();
+    const neverAll = p => !members.length || members.every(m => !_dwarfCanTake(m, _dwarfTaskFromPlan(p, m.ctx)));
+    valid.forEach(p => {
+      if (touched.has(p.id)) return;
+      const off = !!sentTo[p.id] || givenTo(p).length > 0 || neverAll(p);
+      if (off && selectedIds.has(p.id)) { selectedIds.delete(p.id); autoOff.add(p.id); }
+      else if (!off && autoOff.has(p.id)) { selectedIds.add(p.id); autoOff.delete(p.id); }
+    });
+    const chosen = valid.filter(p => selectedIds.has(p.id));
+    const result = _dwarfShare(chosen, members);
+    const label = m => (devices.find(d => d.dwarfUid === m.uid) || {}).name + (m.ctx.spotName ? ' / ' + m.ctx.spotName : '');
+    shared = members.map(m => ({ uid: m.uid, ctx: m.ctx, label: label(m),
+                                 sched: _dwarfBuild(result.byUid[m.uid] || [], meta, m.ctx).sched }))
+      .filter(x => x.sched.shooting_tasks.length);
+    json = JSON.stringify(shared.map(x => ({ dwarfUid: x.uid, schedule: x.sched })), null, 2);
+    // sched: the first one, for the buttons' "nothing selected" checks
+    sched = shared.length ? shared[0].sched : _dwarfBuild([], meta, ctx).sched;
+    stalenessWarning = null;
+    shared.forEach(x => { stalenessWarning = stalenessWarning || _dwarfStalenessWarning(x.sched); });
+
+    const rows = [];
+    shared.forEach(x => x.sched.shooting_tasks.forEach(t => rows.push({ t: t, on: true, placed: true, tags: tagsFor(t.planId), dwarf: x.label, ctx: x.ctx })));
+    rows.sort((a, b) => a.t.startTime - b.t.startTime);
+    result.unassigned.forEach(u => {
+      const t = _dwarfTaskFromPlan(u.plan, ctx);
+      rows.push({ t: t, on: true, placed: false, tags: tagsFor(t.planId), dwarf: null, vis: '—',
+                  why: u.never ? 'masked from every spot' : 'no free time on any Dwarf' });
+    });
+    valid.filter(p => !selectedIds.has(p.id)).forEach(p => {
+      const t = _dwarfTaskFromPlan(p, ctx);
+      if (t.ra != null && t.dec != null) rows.push({ t: t, on: false, placed: false, tags: tagsFor(t.planId), dwarf: null, vis: '—' });
+    });
+
+    const n = shared.reduce((sum, x) => sum + x.sched.shooting_tasks.length, 0);
+    const note = (text, color) => '<div style="font-size:12px;color:' + (color || 'var(--text2,#7a9bc5)') + ';margin-bottom:8px">' + text + '</div>';
+    let info = '';
+    if (!members.length) {
+      info += note('⚠ No Dwarf to share with: tick at least one Dwarf above (a Dwarf needs a location in astro_dwarf_session\'s settings).', '#ffb08a');
+    } else {
+      info += note('Each target goes to the Dwarf that sees it from its spot, in its visibility window, around the tasks already on each Dwarf — so that the most targets are shot. ' +
+        shared.map(x => escapeHtml(x.label) + ': ' + x.sched.shooting_tasks.length + ' target(s), ' +
+          _dwarfHhmm(x.sched.startTime) + '–' + _dwarfHhmm(x.sched.endTime)).join(' · '));
+    }
+    if (result.unassigned.length) {
+      info += note('⚠ ' + result.unassigned.length + ' ticked target(s) cannot be placed on any Dwarf — they are not sent.', '#ffb08a');
+    }
+    dynamicRegion.innerHTML =
+      '<div style="font-size:12px;color:var(--text2,#7a9bc5);margin-bottom:10px">' +
+        (n || 'No') + ' target(s) shared between ' + shared.length + ' Dwarf(s). Untick a target to leave it out, ' +
+        'untick a Dwarf above to keep it out of the sharing; "Send" sends one schedule to each Dwarf.</div>' +
+      info +
+      (stalenessWarning ? '<div style="background:rgba(180,60,30,.18);border:1px solid rgba(220,100,60,.5);border-radius:6px;padding:8px 10px;margin-bottom:12px;font-size:12px;color:#ffb08a">' + escapeHtml(stalenessWarning) + '</div>' : '') +
+      (rows.length ? _dwarfSummaryHtml(rows, ctx) : '');
+  }
+
   function rebuild() {
+    if (isShare()) { rebuildShare(); return; }
+    shared = null;
     ctx = currentCtx();
     const tasksNow = {};
     valid.forEach(p => { tasksNow[p.id] = _dwarfTaskFromPlan(p, ctx); });
@@ -667,13 +873,7 @@ export function openDwarfProgramPanel(plans, meta) {
     json = JSON.stringify(sched, null, 2);
     stalenessWarning = sched.shooting_tasks.length ? _dwarfStalenessWarning(sched) : null;
 
-    const tags = planId => {
-      const p = valid.find(x => x.id === planId);
-      if (!p) return '';
-      if (sentTo[planId]) return '<div style="font-size:11px;color:var(--teal,#4fd8c8)">→ sent to ' + escapeHtml(sentTo[planId]) + '</div>';
-      return givenTo(p).map(g => '<div style="font-size:11px;color:#e0a050">already on ' + escapeHtml(g.name) + ' ' +
-        _dwarfHhmm(g.start) + '–' + _dwarfHhmm(g.end) + (g.source === 'pending' ? ' (waiting to sync)' : '') + '</div>').join('');
-    };
+    const tags = tagsFor;
     const rows = sched.shooting_tasks.map(t => ({ t: { ...t, _never: tasksNow[t.planId] && tasksNow[t.planId]._never }, on: true, placed: true, tags: tags(t.planId) }))
       .concat(built.unplaced.map(t => ({ t: tasksNow[t.planId] || t, on: true, placed: false, tags: tags(t.planId) })))
       .concat(valid.filter(p => !selectedIds.has(p.id)).map(p => tasksNow[p.id])
@@ -760,16 +960,59 @@ export function openDwarfProgramPanel(plans, meta) {
     const dev = devices.find(d => d.dwarfUid === uid);
     const info = spotsByUid[uid];
     if (!dev || dev.virtual || !info || info.latitude == null) { spotRow.style.display = 'none'; spotSelect.innerHTML = ''; return; }
+    // (the share mode has no single Dwarf: dev is undefined there)
     const spots = info.spots || [];
     const several = new Set(spots.map(s => s.site)).size > 1;
     spotSelect.innerHTML = spots.map(s => '<option value="' + escapeHtml(_dwarfSpotKey(s)) + '">' +
         escapeHtml(several ? s.site + ' - ' + s.name : s.name) + '</option>').join('') +
       '<option value="">' + (spots.length ? 'No horizon (20° minimum)' : 'No spot on this Dwarf\'s site (Sites page) — 20° minimum') + '</option>';
-    const saved = _dwarfSpotChoices()[uid];
-    const keys = spots.map(_dwarfSpotKey).concat(['']);
-    spotSelect.value = (saved != null && keys.indexOf(saved) >= 0) ? saved : keys[0];
+    spotSelect.value = _dwarfSpotOf(uid, info);
     spotRow.style.display = '';
   };
+
+  const fillShare = () => {
+    // Share mode: every Dwarf, ticked when it takes part, with its spot.
+    if (!isShare()) { shareRow.style.display = 'none'; shareRow.innerHTML = ''; return; }
+    const off = _dwarfShareOff();
+    shareRow.innerHTML = '<div style="font-size:11px;color:var(--text3,#4a6a95);margin-bottom:4px">Dwarfs taking part, each with its spot:</div>' +
+      devices.filter(d => !d.virtual).map(d => {
+        const info = spotsByUid[d.dwarfUid];
+        const located = info && info.latitude != null;
+        const spots = (located && info.spots) || [];
+        const chosen = located ? _dwarfSpotOf(d.dwarfUid, info) : '';
+        const options = spots.map(sp => '<option value="' + escapeHtml(_dwarfSpotKey(sp)) + '"' + (_dwarfSpotKey(sp) === chosen ? ' selected' : '') + '>' +
+            escapeHtml(sp.site + ' - ' + sp.name) + '</option>').join('') +
+          '<option value=""' + (chosen === '' ? ' selected' : '') + '>No horizon (20° minimum)</option>';
+        return '<div style="display:flex;gap:8px;align-items:center;margin:3px 0;font-size:12px">' +
+          '<label style="flex:0 0 44%;display:flex;gap:6px;align-items:center;cursor:pointer">' +
+            '<input type="checkbox" class="dwarf-share-on" data-uid="' + escapeHtml(d.dwarfUid) + '"' +
+              (located && off.indexOf(d.dwarfUid) < 0 ? ' checked' : '') + (located ? '' : ' disabled') + '>' +
+            escapeHtml(d.name) + ' <span style="color:var(--text3,#4a6a95)">' + escapeHtml(d.model || '') + '</span></label>' +
+          (located
+            ? '<select class="dwarf-share-spot" data-uid="' + escapeHtml(d.dwarfUid) + '" style="' + selectCss.replace('margin:4px 0 10px', 'margin:0') + '">' + options + '</select>'
+            : '<span style="color:#ffb08a">no location in its settings — left out</span>') +
+        '</div>';
+      }).join('');
+    shareRow.style.display = '';
+  };
+  shareRow.addEventListener('change', e => {
+    const uid = e.target.getAttribute('data-uid');
+    if (!uid) return;
+    if (e.target.matches('.dwarf-share-on')) {
+      const off = _dwarfShareOff().filter(u => u !== uid);
+      if (!e.target.checked) off.push(uid);
+      _dwarfSetShareOff(off);
+    } else if (e.target.matches('.dwarf-share-spot')) {
+      _dwarfSetSpotChoice(uid, e.target.value);
+    }
+    rebuild();
+  });
+
+  const loadSpots = uid => spotsByUid[uid] ? Promise.resolve() :
+    fetch(apiBase() + '/api/spots?dwarfUid=' + encodeURIComponent(uid))
+      .then(res => res.ok ? res.json() : null)
+      .then(data => { spotsByUid[uid] = data || { latitude: null, spots: [] }; })
+      .catch(() => { spotsByUid[uid] = { latitude: null, spots: [] }; });
 
   const onDeviceChange = () => {
     const uid = select.value;
@@ -780,13 +1023,16 @@ export function openDwarfProgramPanel(plans, meta) {
     touched.clear();
     autoOff.clear();
     valid.forEach(p => selectedIds.add(p.id));
+    if (uid === _DWARF_SHARE) {
+      fillSpots(); fillShare(); rebuild();
+      Promise.all(devices.filter(d => !d.virtual).map(d => loadSpots(d.dwarfUid)))
+        .then(() => { if (isShare()) { fillShare(); rebuild(); } });
+      return;
+    }
+    fillShare();
     const dev = devices.find(d => d.dwarfUid === uid);
     if (!dev || dev.virtual || spotsByUid[uid]) { fillSpots(); rebuild(); return; }
-    fetch(apiBase() + '/api/spots?dwarfUid=' + encodeURIComponent(uid))
-      .then(res => res.ok ? res.json() : null)
-      .then(data => { spotsByUid[uid] = data || { latitude: null, spots: [] }; })
-      .catch(() => { spotsByUid[uid] = { latitude: null, spots: [] }; })
-      .then(() => { if (select.value === uid) { fillSpots(); rebuild(); } });
+    loadSpots(uid).then(() => { if (select.value === uid) { fillSpots(); rebuild(); } });
   };
 
   const loadAssigned = () => fetch(apiBase() + '/api/assigned')
@@ -817,10 +1063,13 @@ export function openDwarfProgramPanel(plans, meta) {
           '<option value="' + escapeHtml(d.dwarfUid) + '">' + escapeHtml(d.name) +
           (d.connected ? (d.busy ? ' — connected (busy)' : ' — connected') : ' — offline') +
           (d.hasPending ? ' (pending schedule queued)' : '') + '</option>'
-        ).join('');
+        ).join('') +
+          (devices.filter(d => !d.virtual).length >= 2
+            ? '<option value="' + _DWARF_SHARE + '">⚙ All Dwarfs — share the targets automatically</option>' : '');
         let last = null;
         try { last = localStorage.getItem(DWARF_LAST_UID_KEY); } catch (e) {}
-        if (last && devices.some(d => d.dwarfUid === last)) select.value = last;
+        if (last && (devices.some(d => d.dwarfUid === last) ||
+                     (last === _DWARF_SHARE && select.querySelector('option[value="' + _DWARF_SHARE + '"]')))) select.value = last;
         onDeviceChange();
         loadAssigned();
       })
@@ -833,32 +1082,13 @@ export function openDwarfProgramPanel(plans, meta) {
   spotSelect.addEventListener('change', () => { _dwarfSetSpotChoice(select.value, spotSelect.value); rebuild(); });
   document.getElementById('dwarf-bridge-url').addEventListener('change', loadDevices);
 
-  document.getElementById('dwarf-btn-send').addEventListener('click', () => {
-    // BUG FIX (Sep 2026, field-confirmed): this used to send whatever
-    // `sched` last happened to be (built by rebuild(), only re-run on a
-    // checkbox toggle) - clicking Send twice without touching a
-    // checkbox in between resent the exact SAME scheduleId/task ids
-    // both times. A real device test showed the SECOND identical send
-    // (right after the schedule had already been synced once, then
-    // deleted via astro_dwarf_session's own UI) came back WS_PARSE_
-    // PROTOBUF_ERROR (-1) - a random UUID landing on the exact same
-    // value twice by chance is essentially impossible, so this was the
-    // cause, not a coincidence. rebuild() here guarantees a fresh id
-    // on every actual send, independent of whether a checkbox changed.
-    rebuild();
-    if (!sched.shooting_tasks.length) { _dwarfToast('Nothing selected — tick at least one target.'); return; }
-    if (stalenessWarning) {
-      _dwarfToast('Refused to send a stale schedule — reload the page first (see the warning above).');
-      return;
-    }
-    const url = document.getElementById('dwarf-bridge-url').value.trim();
-    _dwarfSetBridgeUrl(url);
-    const dwarfUid = select.value;
-    const sent = sched, sentCtx = ctx;
-    fetch(url, {
+  function postSchedule(url, dwarfUid, schedule) {
+    // POST one schedule; resolves with the bridge's answer, rejects with
+    // DEVICE_SYNC_FAILED:<reason>, OVERLAP:<reason> or a network error.
+    return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dwarfUid: dwarfUid, schedule: sent, saveToCatalog: keepBox.checked }),
+      body: JSON.stringify({ dwarfUid: dwarfUid, schedule: schedule, saveToCatalog: keepBox.checked }),
     })
       .then(res => {
         // BUG FIX (Sep 2026, user-reported: "bizarre le Dwarf est bien
@@ -883,44 +1113,89 @@ export function openDwarfProgramPanel(plans, meta) {
         }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json().catch(() => ({}));
-      })
+      });
+  }
+
+  function sentMessage(label, sent, data) {
+    const added = (data && Array.isArray(data.catalogAdded)) ? data.catalogAdded : [];
+    const addedNote = added.length ? ' Added to the catalog: ' + added.join(', ') + '.' : '';
+    const mergedNote = (data && data.merged) ? ' Added to the schedule already waiting for it.' : '';
+    if (data && data.mode === 'deferred') {
+      const at = data.syncAt ? new Date(data.syncAt).toLocaleString() : '?';
+      return 'Saved for ' + label + ' — the Dwarf only accepts a schedule within 12h of its start, so it will be synced automatically from ' + at + ' (app running, Dwarf connected).' + mergedNote + addedNote;
+    }
+    if (data && data.mode === 'pending') return label + ' is offline — schedule queued, will be offered on next connect.' + mergedNote + addedNote;
+    if (data && data.mode === 'busy_pending') return label + ' is busy (manual/scheduled session running) — schedule queued, offered once it frees up.' + mergedNote + addedNote;
+    return 'Sent “' + sent.scheduleName + '” (' + sent.shooting_tasks.length + ' target(s)) to ' + label + '.' + addedNote;
+  }
+
+  function errorMessage(err, label) {
+    const who = label ? label + ': ' : '';
+    if (err.message.startsWith('DEVICE_SYNC_FAILED')) {
+      const reason = err.message.split(':')[1];
+      return who + (reason
+        ? 'Device rejected the schedule: ' + reason
+        : 'Sent to the bridge, but the device rejected the schedule — check the astro_dwarf_session log for the error code.');
+    }
+    if (err.message.startsWith('OVERLAP')) {
+      return who + 'Refused: ' + (err.message.slice(8) || 'overlaps a task already on the Dwarf') + ' — slots recomputed, check them and send again.';
+    }
+    return who + 'Bridge unreachable (' + err.message + ') — is astro_dwarf_session running?';
+  }
+
+  function markSent(uid, sent, who) {
+    // These targets are now given: flagged, unticked, and their slots
+    // taken on that Dwarf for the next batch.
+    sentTasks[uid] = (sentTasks[uid] || []).concat(sent.shooting_tasks.map(t =>
+      ({ name: t.name, ra: t.ra, dec: t.dec, start: t.startTime, end: t.endTime, source: 'sent' })));
+    sent.shooting_tasks.forEach(t => { sentTo[t.planId] = who; touched.delete(t.planId); });
+  }
+
+  document.getElementById('dwarf-btn-send').addEventListener('click', () => {
+    // BUG FIX (Sep 2026, field-confirmed): this used to send whatever
+    // `sched` last happened to be (built by rebuild(), only re-run on a
+    // checkbox toggle) - clicking Send twice without touching a
+    // checkbox in between resent the exact SAME scheduleId/task ids
+    // both times. A real device test showed the SECOND identical send
+    // (right after the schedule had already been synced once, then
+    // deleted via astro_dwarf_session's own UI) came back WS_PARSE_
+    // PROTOBUF_ERROR (-1) - a random UUID landing on the exact same
+    // value twice by chance is essentially impossible, so this was the
+    // cause, not a coincidence. rebuild() here guarantees a fresh id
+    // on every actual send, independent of whether a checkbox changed.
+    rebuild();
+    if (!sched.shooting_tasks.length) { _dwarfToast('Nothing selected — tick at least one target.'); return; }
+    if (stalenessWarning) {
+      _dwarfToast('Refused to send a stale schedule — reload the page first (see the warning above).');
+      return;
+    }
+    const url = document.getElementById('dwarf-bridge-url').value.trim();
+    _dwarfSetBridgeUrl(url);
+
+    if (shared) {
+      // Share mode: one schedule per Dwarf, one after the other.
+      const batches = shared.slice(), lines = [];
+      batches.reduce((chain, x) => chain.then(() => postSchedule(url, x.uid, x.sched)
+        .then(data => { lines.push(sentMessage(x.label, x.sched, data)); markSent((data && data.dwarfUid) || x.uid, x.sched, x.label); })
+        .catch(err => { lines.push(errorMessage(err, x.label)); })), Promise.resolve())
+        .then(() => { _dwarfToast(lines.join(' ')); rebuild(); loadAssigned(); });
+      return;
+    }
+
+    const dwarfUid = select.value;
+    const sent = sched, sentCtx = ctx;
+    postSchedule(url, dwarfUid, sent)
       .then(data => {
         const label = dwarfUid && select.selectedOptions[0] ? select.selectedOptions[0].textContent : url;
-        const added = (data && Array.isArray(data.catalogAdded)) ? data.catalogAdded : [];
-        const addedNote = added.length ? ' Added to the catalog: ' + added.join(', ') + '.' : '';
-        const mergedNote = (data && data.merged) ? ' Added to the schedule already waiting for it.' : '';
-        if (data && data.mode === 'deferred') {
-          const at = data.syncAt ? new Date(data.syncAt).toLocaleString() : '?';
-          _dwarfToast('Saved for ' + label + ' — the Dwarf only accepts a schedule within 12h of its start, so it will be synced automatically from ' + at + ' (app running, Dwarf connected).' + mergedNote + addedNote);
-        } else if (data && data.mode === 'pending') {
-          _dwarfToast(label + ' is offline — schedule queued, will be offered on next connect.' + mergedNote + addedNote);
-        } else if (data && data.mode === 'busy_pending') {
-          _dwarfToast(label + ' is busy (manual/scheduled session running) — schedule queued, offered once it frees up.' + mergedNote + addedNote);
-        } else {
-          _dwarfToast('Sent “' + sent.scheduleName + '” (' + sent.shooting_tasks.length + ' target(s)) to ' + label + '.' + addedNote);
-        }
-        // These targets are now given: flagged, unticked, and their slots
-        // taken on that Dwarf for the next batch.
-        const realUid = (data && data.dwarfUid) || dwarfUid;
-        const who = (sentCtx.deviceName || label) + (sentCtx.spotName ? ' / ' + sentCtx.spotName : '');
-        sentTasks[realUid] = (sentTasks[realUid] || []).concat(sent.shooting_tasks.map(t =>
-          ({ name: t.name, ra: t.ra, dec: t.dec, start: t.startTime, end: t.endTime, source: 'sent' })));
-        sent.shooting_tasks.forEach(t => { sentTo[t.planId] = who; touched.delete(t.planId); });
+        _dwarfToast(sentMessage(label, sent, data));
+        markSent((data && data.dwarfUid) || dwarfUid, sent,
+                 (sentCtx.deviceName || label) + (sentCtx.spotName ? ' / ' + sentCtx.spotName : ''));
         rebuild();
         loadAssigned();
       })
       .catch(err => {
-        if (err.message.startsWith('DEVICE_SYNC_FAILED')) {
-          const reason = err.message.split(':')[1];
-          _dwarfToast(reason
-            ? 'Device rejected the schedule: ' + reason
-            : 'Sent to the bridge, but the device rejected the schedule — check the astro_dwarf_session log for the error code.');
-        } else if (err.message.startsWith('OVERLAP')) {
-          _dwarfToast('Refused: ' + (err.message.slice(8) || 'overlaps a task already on the Dwarf') + ' — slots recomputed, check them and send again.');
-          loadAssigned();
-        } else {
-          _dwarfToast('Bridge unreachable (' + err.message + ') — is astro_dwarf_session running?');
-        }
+        _dwarfToast(errorMessage(err, ''));
+        if (err.message.startsWith('OVERLAP')) loadAssigned();
       });
   });
 }

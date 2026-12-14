@@ -23,6 +23,7 @@
     Targets already given to a Dwarf (on the device or waiting to be synced) are flagged and unticked; after a send the panel stays open, the targets sent are marked, and the next Dwarf gets the rest.
     Each slot now stays inside its target's visibility window from the spot (the night used to be cut into equal slots in order of setting, so a target could be shot while masked or below 20 degrees): the possible orders are tried and the one placing the most targets, with the most balanced slots, is kept. A target with less than 10 minutes of free time in its window is not sent, and the panel says so.
     No overlap: the slots are placed around the tasks already on that Dwarf or waiting for it, and astro_dwarf_session refuses a schedule overlapping a task on the device. A schedule queued while another one waits for the same Dwarf is added to it when they do not overlap, instead of replacing it.
+    Automatic sharing: "All Dwarfs — share the targets automatically" in the Dwarf list (with 2 Dwarfs or more). Each Dwarf taking part is ticked with its spot; each target goes to a Dwarf that sees it from its spot, so that the most targets are shot in their visibility windows, around the tasks already on each Dwarf, with the most balanced slots. The VIS filter only goes to a Dwarf 3. "Send" sends one schedule to each Dwarf; a target no Dwarf can take is shown with the reason.
     "My Dwarf list" holds 10 objects (was 5). New routes /api/spots and /api/assigned.
 
 ## [3.2.10] - 2026-12-09

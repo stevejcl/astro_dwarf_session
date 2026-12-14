@@ -21,6 +21,7 @@
     Catalog: share the targets between several Dwarfs, one spot each
     "Program session to the Dwarf" (Best of Tonight and "My Dwarf list") now starts with the Dwarf, then its spot (remembered per Dwarf). The windows are computed from that Dwarf's site with the spot's horizon (and 20 degrees minimum), with a warning when the catalog's site is more than 2 km away. Each target shows whether it is visible, partly masked (with the share) or masked on its slot; a target masked all night from the spot is unticked.
     Targets already given to a Dwarf (on the device or waiting to be synced) are flagged and unticked; after a send the panel stays open, the targets sent are marked, and the next Dwarf gets the rest.
+    Each slot now stays inside its target's visibility window from the spot (the night used to be cut into equal slots in order of setting, so a target could be shot while masked or below 20 degrees): the possible orders are tried and the one placing the most targets, with the most balanced slots, is kept. A target with less than 10 minutes of free time in its window is not sent, and the panel says so.
     No overlap: the slots are placed around the tasks already on that Dwarf or waiting for it, and astro_dwarf_session refuses a schedule overlapping a task on the device. A schedule queued while another one waits for the same Dwarf is added to it when they do not overlap, instead of replacing it.
     "My Dwarf list" holds 10 objects (was 5). New routes /api/spots and /api/assigned.
 

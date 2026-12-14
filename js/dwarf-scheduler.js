@@ -297,65 +297,106 @@ function _dwarfFreeSegments(from, to, busy) {
   return segs;
 }
 
+// Shortest slot worth sending: a target with less usable time than this
+// left in its window (from this spot, around the time already taken) is
+// not sent.
+const _DWARF_MIN_SLOT_MS = 10 * 60 * 1000;
+
+function _dwarfPlaceInOrder(order, segs, t0) {
+  // Places the tasks one after the other in this order, each slot inside
+  // its own usable window (_usableStart/_usableEnd) and inside the free
+  // time (segs). Each takes a fair share of the time left up to the
+  // latest end of the tasks still to place; the free time left around
+  // the slots is then given to them, still within their windows.
+  const slots = [], unplaced = [];
+  let cursor = t0;
+  order.forEach((t, k) => {
+    const rest = order.slice(k);
+    const latest = Math.max.apply(null, rest.map(r => r._usableEnd));
+    const from = Math.max(cursor, t._usableStart, t0);
+    let slot = null;
+    for (const [a, z] of segs) {
+      if (a >= t._usableEnd) break;
+      const s = Math.max(a, from);
+      const limit = Math.min(z, t._usableEnd);
+      if (limit - s < _DWARF_MIN_SLOT_MS) continue;
+      const share = (latest - s - _DWARF_TASK_GAP_MS * (rest.length - 1)) / rest.length;
+      slot = { t: t, start: s, end: Math.min(limit, s + Math.max(share, _DWARF_MIN_SLOT_MS)), segStart: a, segEnd: z };
+      break;
+    }
+    if (slot) { slots.push(slot); cursor = slot.end + _DWARF_TASK_GAP_MS; }
+    else unplaced.push(t);
+  });
+  slots.forEach((sl, i) => {
+    const next = slots[i + 1];
+    sl.end = Math.max(sl.end, Math.min(sl.t._usableEnd, sl.segEnd, next ? next.start - _DWARF_TASK_GAP_MS : Infinity));
+  });
+  slots.forEach((sl, i) => {
+    const prev = slots[i - 1];
+    sl.start = Math.min(sl.start, Math.max(sl.t._usableStart, sl.segStart, t0, prev ? prev.end + _DWARF_TASK_GAP_MS : -Infinity));
+  });
+  return { slots: slots, unplaced: unplaced };
+}
+
+function _dwarfPlacementScore(r) {
+  // As many targets as possible first, then balanced slots: the sum of
+  // the log of each slot's minutes favours sharing over one long slot.
+  return r.slots.length * 1e6 + r.slots.reduce((sum, s) => sum + Math.log((s.end - s.start) / 60000), 0);
+}
+
+function _dwarfOrders(tasks) {
+  // The orders tried: every one up to 7 targets (5040), else a few
+  // natural ones. Setting-first comes first, so it wins a tie.
+  const byEnd = tasks.slice().sort((a, b) => a._usableEnd - b._usableEnd || a._usableStart - b._usableStart);
+  if (byEnd.length > 7) {
+    const by = f => tasks.slice().sort((a, b) => f(a) - f(b));
+    return [byEnd, by(t => t._usableStart), by(t => (t._usableStart + t._usableEnd) / 2),
+            by(t => t._usableEnd - t._usableStart)];
+  }
+  const out = [];
+  const permute = (head, left) => {
+    if (!left.length) { out.push(head); return; }
+    left.forEach((t, i) => permute(head.concat([t]), left.slice(0, i).concat(left.slice(i + 1))));
+  };
+  permute([], byEnd);
+  return out;
+}
+
 function _dwarfSequenceTasks(tasks, busy) {
-  // Give each task a NON-OVERLAPPING consecutive slot instead of its raw
-  // visibility window (see _dwarfTaskFromPlan's comment - overlapping
-  // slots are what triggered CODE_SHOOTING_SCHEDULE_TIME_CONFLICT).
+  // Give each task a NON-OVERLAPPING slot (overlapping slots are what
+  // triggered CODE_SHOOTING_SCHEDULE_TIME_CONFLICT, Sep 2026) INSIDE ITS
+  // OWN USABLE WINDOW (user-asked Dec 2026): the window computed from the
+  // Dwarf's spot (above 20 deg and its horizon), so a target is shot
+  // only while it is really visible from there.
   //
-  // Sorted by usableEnd ascending (the target that sets / becomes
-  // unusable soonest goes first - standard astro-imaging practice), then
-  // the time between the earliest usableStart and the latest usableEnd
-  // is shared out equally, in that order. This does NOT keep every task
-  // within its own usable window: the panel shows, per slot, how much of
-  // it the target is really visible from the spot.
+  // The orders the targets can follow are tried (_dwarfOrders) and the
+  // best placement kept (_dwarfPlacementScore): most targets placed, then
+  // the most balanced slots. A target whose window has no free time left
+  // (_DWARF_MIN_SLOT_MS at least) is returned in `unplaced`.
   //
   // Slots never start in the past, are separated by _DWARF_TASK_GAP_MS
   // (the official app never schedules back-to-back tasks: 8-32 min gaps
   // in a real device dump, Oct 2026 - the device needs that time to
   // slew/calibrate), and never overlap `busy`: the tasks already on that
-  // Dwarf or waiting for it (user-asked Dec 2026, "pas de chevauchement")
-  // - the free time around them is shared out instead. A task that finds
-  // no free time left is returned in `unplaced`. dwarf_python_api then
-  // snaps every start/end to whole minutes (the device rejects any other
-  // duration with -16301).
+  // Dwarf or waiting for it ("pas de chevauchement", Dec 2026).
+  // dwarf_python_api then snaps every start/end to whole minutes (the
+  // device rejects any other duration with -16301).
   const strip = ({ _usableStart, _usableEnd, _never, ...clean }) => clean;
   const withWindow = tasks.filter(t => t._usableStart != null && t._usableEnd != null);
   if (!withWindow.length) return { placed: [], unplaced: [] };
-  const sorted = withWindow.slice().sort((a, b) => a._usableEnd - b._usableEnd);
-  const totalStart = Math.max(
-    Math.min.apply(null, sorted.map(t => t._usableStart)),
-    Date.now() + _DWARF_START_LEAD_MS
-  );
-  const totalEnd = Math.max.apply(null, sorted.map(t => t._usableEnd));
-  const segs = totalEnd > totalStart ? _dwarfFreeSegments(totalStart, totalEnd, busy) : [];
+  const t0 = Date.now() + _DWARF_START_LEAD_MS;
+  const latest = Math.max.apply(null, withWindow.map(t => t._usableEnd));
+  const segs = latest > t0 ? _dwarfFreeSegments(t0, latest, busy) : [];
 
-  const placed = [], unplaced = [];
-  let si = 0, cursor = segs.length ? segs[0][0] : 0;
-  sorted.forEach((t, k) => {
-    const left = sorted.length - k;
-    let slot = null;
-    while (si < segs.length) {
-      const here = segs[si][1] - cursor;
-      const later = segs.slice(si + 1).reduce((sum, g) => sum + g[1] - g[0], 0);
-      const share = (here + later - _DWARF_TASK_GAP_MS * (left - 1)) / left;
-      // Stay in this free stretch while it holds at least half a share
-      // (the last stretch takes what it can); else go on to the next.
-      if (here >= 60 * 1000 && (here >= share / 2 || si === segs.length - 1)) {
-        const dur = Math.min(share, here);
-        if (dur >= 60 * 1000) slot = [cursor, cursor + dur];
-        break;
-      }
-      si++;
-      if (si < segs.length) cursor = segs[si][0];
-    }
-    if (slot) {
-      placed.push({ ...strip(t), startTime: Math.round(slot[0]), endTime: Math.round(slot[1]) });
-      cursor = slot[1] + _DWARF_TASK_GAP_MS;
-    } else {
-      unplaced.push(strip(t));
-    }
+  let best = null;
+  _dwarfOrders(withWindow).forEach(order => {
+    const r = _dwarfPlaceInOrder(order, segs, t0);
+    r.score = _dwarfPlacementScore(r);
+    if (!best || r.score > best.score + 1e-9) best = r;
   });
-  return { placed, unplaced };
+  const placed = best.slots.slice().sort((a, b) => a.start - b.start)
+    .map(s => ({ ...strip(s.t), startTime: Math.round(s.start), endTime: Math.round(s.end) }));
+  return { placed: placed, unplaced: best.unplaced.map(strip) };
 }
 
 function _dwarfBuild(plans, meta, ctx) {
@@ -662,7 +703,7 @@ export function openDwarfProgramPanel(plans, meta) {
         (upcoming.length > 6 ? '…' : '') + ' — the new slots go around them, without overlap.');
     }
     if (built.unplaced.length) {
-      info += note('⚠ ' + built.unplaced.length + ' ticked target(s) find no free time left on this Dwarf tonight — they are not sent.', '#ffb08a');
+      info += note('⚠ ' + built.unplaced.length + ' ticked target(s) find no free time in their visibility window on this Dwarf — they are not sent.', '#ffb08a');
     }
     dynamicRegion.innerHTML =
       '<div style="font-size:12px;color:var(--text2,#7a9bc5);margin-bottom:10px">' +

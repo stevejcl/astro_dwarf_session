@@ -30,6 +30,9 @@
     JD Catalog has a button in the app: on the dashboard (next to Sites) and on the Programs page; it opens /catalog in a new tab.
     "My Dwarf list" holds 10 objects (was 5). New routes /api/spots and /api/assigned.
 
+    "Pick from catalog": visible time tonight, per spot
+    The catalog of the program editor and of the native schedule editor gets a "Visible" column: the longest stretch of dark sky tonight above the minimum altitude (now 20 degrees by default; it used to filter on the highest altitude) and the spot's horizon, with its times. The spot is chosen above the list: all the spots of the Dwarf's site (the best one, its name shown), one of them, or no horizon. A "Visible at least" filter (a moment, 1 to 6 h) keeps only what can really be shot from there; outside favourites, recent targets and my objects the list is sorted by that time. Computed once per opening (about 0.15 s for the whole catalog), in components/catalog_visibility.py.
+
     Milky Way mosaic planner: the spot's horizon as the sky limit
     After a saved site, a spot of that site can be chosen (remembered per site in the browser; "— none" keeps the minimum altitude alone; /api/sites now lists each site's spots). The sky chart then draws the spot's horizon at the start time (red line), shades green only above both the minimum altitude and that horizon, and pale red where the sky is high enough but hidden by the spot. Tiles are scheduled only while above both; the foreground pass keeps its own low limit. A position typed by hand or taken from the browser leaves the site and its spot.
 

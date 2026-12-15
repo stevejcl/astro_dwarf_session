@@ -42,6 +42,9 @@ _TYPE_CATEGORIES = ("galaxies", "nebulae", "clusters", "stars")
 _CATALOG_CSS = """
 .catalog-card { container-type: inline-size; container-name: catcard; }
 .catalog-card .cat-sub { display: none; }
+.catalog-card .cat-vis-sub { display: flex; flex-wrap: wrap; column-gap: 0.3em; }
+.catalog-card .cat-vis-sub > span { white-space: nowrap; }
+.catalog-card .cat-vis-sub > span:not(:last-child)::after { content: " ·"; }
 @container catcard (max-width: 899px) {
   .catalog-card .cat-c-size { display: none; }
   .catalog-card .cat-sub-x2 { display: block; }
@@ -299,7 +302,7 @@ def open_catalog_dialog(
             "recent": rec is not None,
             "last": t("catalog_recent_last", date=rec["last"].strftime("%Y-%m-%d"), count=rec["count"]) if rec else "",
             "lastSort": 0 if rec is None else -rec["last"].timestamp(),   # the last used first
-            "visMin": 0, "visTotal": 0, "visText": "", "visSub": "",
+            "visMin": 0, "visTotal": 0, "visText": "", "visSpot": "", "visWindow": "",
         })
     rows.sort(key=_rank)
     search_keys = {i: _entry_search_keys(entry) for i, entry in enumerate(entries)}
@@ -388,8 +391,11 @@ def open_catalog_dialog(
         table.add_slot("body-cell-designation", _designation_slot())
         table.add_slot(
             "body-cell-vis",
-            '<q-td :props="props"><div class="text-no-wrap">{{ props.row.visText }}</div>'
-            '<div v-if="props.row.visSub" class="text-xs text-grey-7 text-no-wrap">{{ props.row.visSub }}</div>'
+            # the spot's times go under its name when the column is narrow
+            '<q-td :props="props" style="white-space: normal"><div class="text-no-wrap">{{ props.row.visText }}</div>'
+            '<div v-if="props.row.visWindow" class="text-xs text-grey-7 cat-vis-sub">'
+            '<span v-if="props.row.visSpot">{{ props.row.visSpot }}</span>'
+            '<span>{{ props.row.visWindow }}</span></div>'
             '</q-td>',
         )
         # "My objects" can be edited and removed again (user-requested Oct
@@ -473,12 +479,11 @@ def open_catalog_dialog(
                     spot, vis = chosen, visibility(tracks, r["id"], floor, chosen.horizon if chosen else None)
                 r["visMin"], r["visTotal"] = vis.minutes, vis.total
                 if not vis.minutes:
-                    r["visText"], r["visSub"] = "—", ""
+                    r["visText"], r["visSpot"], r["visWindow"] = "—", "", ""
                     continue
                 r["visText"] = _fmt_minutes(vis.minutes)
-                window = f"{vis.start:%H:%M}–{vis.end:%H:%M}"
-                r["visSub"] = (f"{spot_label[f'{spot.site}/{spot.name}']} · {window}"
-                               if choice == all_spots and spot else window)
+                r["visWindow"] = f"{vis.start:%H:%M}–{vis.end:%H:%M}"
+                r["visSpot"] = spot_label[f"{spot.site}/{spot.name}"] if choice == all_spots and spot else ""
             rows.sort(key=_rank)
 
         def _apply_filters() -> None:

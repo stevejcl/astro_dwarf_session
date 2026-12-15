@@ -808,7 +808,7 @@ TRANSLATIONS.update({
     "mosaic_use_location": "📍 Utiliser ma position",
     "mosaic_saved_site": "Ou choisissez un site enregistré",
     "mosaic_spot": "Spot (limite du ciel)",
-    "mosaic_spot_none": "— aucun (hauteur minimale seule)",
+    "mosaic_spot_none": "— aucun",
     "mosaic_latitude": "Latitude (°, + = nord)",
     "mosaic_longitude": "Longitude (°, + = est)",
     "mosaic_sky": "Carte du ciel — cliquez pour choisir le centre",

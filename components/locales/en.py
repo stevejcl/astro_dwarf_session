@@ -808,7 +808,7 @@ TRANSLATIONS.update({
     "mosaic_use_location": "📍 Use my position",
     "mosaic_saved_site": "Or pick a saved Site",
     "mosaic_spot": "Spot (sky limit)",
-    "mosaic_spot_none": "— none (minimum altitude only)",
+    "mosaic_spot_none": "— none",
     "mosaic_latitude": "Latitude (°, + = North)",
     "mosaic_longitude": "Longitude (°, + = East)",
     "mosaic_sky": "Sky preview — click to set the center",

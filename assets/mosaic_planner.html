@@ -42,6 +42,8 @@
   .mosaic-planner :is(input, select, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mosaic-planner .row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
   .mosaic-planner .row > div { flex: 1; min-width: 120px; }
+  /* fields side by side whose labels wrap differently: lists on one line */
+  .mosaic-planner .row.align-end > div { display: flex; flex-direction: column; justify-content: flex-end; }
   .mosaic-planner .checks { display: flex; gap: 1.5rem; margin-top: 0.9rem; flex-wrap: wrap; }
   .mosaic-planner .checks label { display: flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--text); font-size: 0.9rem; cursor: pointer; }
   .mosaic-planner .checks input { width: auto; }
@@ -118,7 +120,7 @@
       <button type="button" class="secondary" id="geoBtn">[[use_location]]</button>
     </div>
 
-    <div class="row" style="margin-top: 0.6rem;">
+    <div class="row align-end" style="margin-top: 0.6rem;">
       <div>
         <label for="siteSelect">[[saved_site]]</label>
         <select id="siteSelect"><option value="">—</option></select>

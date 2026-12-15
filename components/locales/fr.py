@@ -209,7 +209,7 @@ TRANSLATIONS: dict[str, str] = {
     "prog_mosaic":                  "Mosaic",
     "mosaic_planner_link":          "Planificateur mosa\u00efque Voie Lact\u00e9e",
     "program_page_link":            "Programmation (local + planning natif)",
-    "catalog_page_link":            "Catalogue du ciel profond\u00a0: pr\u00e9parer la nuit et programmer plusieurs cibles, r\u00e9parties entre les Dwarfs (nouvel onglet)",
+    "catalog_page_link":            "JD Catalog\u00a0: pr\u00e9parer la nuit et programmer plusieurs cibles, r\u00e9parties entre les Dwarfs (nouvel onglet)",
     "prog_framing_x":               "Cadrage X (1.0-1.8x)",
     "prog_framing_y":               "Cadrage Y (1.0-1.8x)",
     "prog_mosaic_count":            "Sous-images par panneau (1-249)",

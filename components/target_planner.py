@@ -42,6 +42,11 @@ _TYPE_CATEGORIES = ("galaxies", "nebulae", "clusters", "stars")
 _CATALOG_CSS = """
 .catalog-card { container-type: inline-size; container-name: catcard; }
 .catalog-card .cat-sub { display: none; }
+.catalog-card .cat-h-short { display: none; }
+@container catcard (max-width: 639px) {
+  .catalog-card .cat-h-long { display: none; }
+  .catalog-card .cat-h-short { display: inline; }
+}
 .catalog-card .cat-vis-sub { display: flex; flex-wrap: wrap; column-gap: 0.3em; }
 .catalog-card .cat-vis-sub > span { white-space: nowrap; }
 .catalog-card .cat-vis-sub > span:not(:last-child)::after { content: " ·"; }
@@ -389,6 +394,12 @@ def open_catalog_dialog(
             '</q-td>',
         )
         table.add_slot("body-cell-designation", _designation_slot())
+        # a short header on a phone (user-asked Dec 2026)
+        table.add_slot(
+            "header-cell-alt",
+            '<q-th :props="props"><span class="cat-h-long">' + t("catalog_col_max_alt") + '</span>'
+            '<span class="cat-h-short">' + t("catalog_col_max_alt_short") + '</span></q-th>',
+        )
         table.add_slot(
             "body-cell-vis",
             # the spot's times go under its name when the column is narrow

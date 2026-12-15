@@ -663,6 +663,7 @@ TRANSLATIONS: dict[str, str] = {
     "catalog_col_mag":              "Mag",
     "catalog_col_size":             "Size",
     "catalog_col_max_alt":          "Max alt. (\xb0)",
+    "catalog_col_max_alt_short": "Max°",
     "catalog_min_visible_hours": "{hours} h",
     "catalog_min_visible_any": "A moment",
     "catalog_min_visible_all": "Everything",

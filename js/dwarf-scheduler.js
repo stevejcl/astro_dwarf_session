@@ -505,7 +505,10 @@ function _dwarfBuild(plans, meta, ctx) {
   const starts = tasks.map(t => t.startTime).filter(x => x != null);
   const ends   = tasks.map(t => t.endTime).filter(x => x != null);
 
-  const title = meta.title || meta.siteName || 'Session';
+  // The catalog's Best of Tonight passes no title: its own site's name
+  // was used instead, doubling the Dwarf's site (user-reported Dec 2026:
+  // "L - La Paquelais / Piscine", "L" being the catalog's site).
+  const title = meta.title || 'Best of Tonight';
   const siteName = (known && ctx.siteName) || (site && site.name) || 'site';
 
   const sched = {

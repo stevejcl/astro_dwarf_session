@@ -11,7 +11,9 @@ that the UI itself displays.
 
 ```
 GET  /api/dwarfs
-    -> {"devices": [{"name", "dwarfUid", "model", "ip", "connected", "busy", "hasPending"}, ...]}
+    -> {"devices": [{"name", "dwarfUid", "model", "ip", "connected", "busy", "hasPending",
+        "exposures"}, ...]}
+    "exposures": the tele exposures that model accepts, by name.
     Name comes from `device_registry` (`devices.json`), while "ip" comes
     from that device's own config.ini (dwarf_ip) and "connected" from
     the actual DwarfSession in memory. Also includes a synthetic
@@ -180,6 +182,19 @@ def _model_display_name(cfg: DwarfConfig) -> str:
     return _DEVICE_TYPE_ICONS.get(dwarf_type, _DEVICE_TYPE_ICONS["2"])[1]
 
 
+def _exposure_names(cfg: DwarfConfig) -> list[str]:
+    """Tele exposures this model accepts, by name ("60", "1/30"...) - the
+    same tables perform_sync_shooting_schedule resolves a task's
+    shutterName in, strictly (an unknown one fails the whole sync). The
+    catalog page gives a Dwarf no target it could not shoot."""
+    from dwarf_python_api.lib import data_utils
+
+    dwarf_type = config_to_dwarf_id_str(cfg.dwarf_model_id) or "2"
+    table = {"3": data_utils.allowed_exposuresD3, "5": data_utils.allowed_exposuresMini}.get(
+        dwarf_type, data_utils.allowed_exposures)
+    return [str(option["name"]) for option in table.values]
+
+
 def _devices_snapshot() -> list[dict]:
     """Real devices (from devices.json), each tagged with its `model` -
     plus one SYNTHETIC \"auto:<model>\" entry per model that has 2+ real
@@ -213,6 +228,7 @@ def _devices_snapshot() -> list[dict]:
             "connected": bool(session and session.is_connected),
             "busy": bool(session and connection_health.is_busy(cfg.dwarf_uid)),
             "hasPending": pending_schedules.get_pending(cfg.dwarf_uid) is not None,
+            "exposures": _exposure_names(cfg),
         })
 
     models_count: dict[str, int] = {}

@@ -406,9 +406,17 @@ function _dwarfSequenceTasks(tasks, busy) {
    its window), so that the most targets are shot, then with the most
    balanced slots (the sum of every Dwarf's _dwarfPlacementScore). */
 
+function _dwarfExposureOk(exposures, task) {
+  // The Dwarf has this exposure (GET /api/dwarfs "exposures"): dwarf_python_api
+  // refuses the whole schedule otherwise (a Dwarf 2 stops at 15 s, a target
+  // planned at 60 s for a Dwarf 3 cannot go to it). Unknown list: allowed.
+  return !exposures || !task.shutterName || exposures.indexOf(String(task.shutterName)) >= 0;
+}
+
 function _dwarfCanTake(member, task) {
   // The VIS filter is on the Dwarf 3 only (FILTER_CATALOG's rigAvailability)
   if (task.filterModeName === 'VIS Filter' && !/3/.test(member.model || '')) return false;
+  if (!_dwarfExposureOk(member.exposures, task)) return false;
   return task.ra != null && task.dec != null && !task._never;
 }
 
@@ -493,6 +501,8 @@ function _dwarfShare(plans, members) {
       plan: p,
       // why: masked from every spot (or VIS on no Dwarf 3), else no free time
       never: !eligible[p.id].length,
+      // no Dwarf taking part has its exposure
+      exposure: members.length > 0 && members.every(m => !_dwarfExposureOk(m.exposures, tasks[m.uid][p.id])),
     })),
   };
 }
@@ -652,7 +662,9 @@ function _dwarfSummaryHtml(rows, ctx) {
       (withDwarf ? '<td>' + escapeHtml(r.dwarf || '—') + '</td>' : '') +
       '<td>' + when + '</td>' +
       '<td>' + (r.vis !== undefined ? r.vis : _dwarfVisibilityCell(t, r.ctx || ctx, r.placed)) + '</td>' +
-      '<td>' + escapeHtml(t.shutterName || '—') + 's @ ' + escapeHtml(t.gainName || '—') + '</td>' +
+      '<td>' + (_dwarfExposureOk((r.ctx || ctx || {}).exposures, t) ? escapeHtml(t.shutterName || '—') + 's'
+                : '<span style="color:var(--red,#e05a5a)" title="This Dwarf has no such exposure">' + escapeHtml(t.shutterName) + 's ✕</span>') +
+        ' @ ' + escapeHtml(t.gainName || '—') + '</td>' +
       '<td>' + escapeHtml(t.filterModeName || '—') + '</td></tr>';
   };
   return '<table class="dwarf-sched-table"><thead><tr><th></th><th>Target</th>' + (withDwarf ? '<th>Dwarf</th>' : '') + '<th>Window</th><th>From the spot</th><th>Exp/Gain</th><th>Filter</th></tr></thead>' +
@@ -772,6 +784,7 @@ export function openDwarfProgramPanel(plans, meta) {
     const spot = ((info && info.spots) || []).find(s => _dwarfSpotKey(s) === spotKey);
     if (spot) { c.horizon = spot.horizon; c.spotName = spot.name; }
     c.busy = ((assigned[uid] && assigned[uid].tasks) || []).concat(sentTasks[uid] || []);
+    c.exposures = dev.exposures || null;
     return c;
   }
 
@@ -798,7 +811,7 @@ export function openDwarfProgramPanel(plans, meta) {
     const off = _dwarfShareOff();
     return devices.filter(d => !d.virtual && off.indexOf(d.dwarfUid) < 0)
       .filter(d => spotsByUid[d.dwarfUid] && spotsByUid[d.dwarfUid].latitude != null)
-      .map(d => ({ uid: d.dwarfUid, model: d.model, ctx: ctxFor(d.dwarfUid, _dwarfSpotOf(d.dwarfUid, spotsByUid[d.dwarfUid])) }));
+      .map(d => ({ uid: d.dwarfUid, model: d.model, exposures: d.exposures, ctx: ctxFor(d.dwarfUid, _dwarfSpotOf(d.dwarfUid, spotsByUid[d.dwarfUid])) }));
   }
 
   function rebuildShare() {
@@ -831,7 +844,8 @@ export function openDwarfProgramPanel(plans, meta) {
     result.unassigned.forEach(u => {
       const t = _dwarfTaskFromPlan(u.plan, ctx);
       rows.push({ t: t, on: true, placed: false, tags: tagsFor(t.planId), dwarf: null, vis: '—',
-                  why: u.never ? 'masked from every spot' : (_dwarfWindowOver(t) ? 'window already over' : 'no free time on any Dwarf') });
+                  why: u.exposure ? 'no Dwarf has its ' + escapeHtml(String(t.shutterName)) + 's exposure'
+                     : u.never ? 'masked from every spot' : (_dwarfWindowOver(t) ? 'window already over' : 'no free time on any Dwarf') });
     });
     valid.filter(p => !selectedIds.has(p.id)).forEach(p => {
       const t = _dwarfTaskFromPlan(p, ctx);
@@ -870,7 +884,8 @@ export function openDwarfProgramPanel(plans, meta) {
     // Auto ticks: masked all night from this spot, or already given.
     valid.forEach(p => {
       if (touched.has(p.id)) return;
-      const off = !!sentTo[p.id] || givenTo(p).length > 0 || tasksNow[p.id]._never;
+      const off = !!sentTo[p.id] || givenTo(p).length > 0 || tasksNow[p.id]._never ||
+        !_dwarfExposureOk(ctx.exposures, tasksNow[p.id]);
       if (off && selectedIds.has(p.id)) { selectedIds.delete(p.id); autoOff.add(p.id); }
       else if (!off && autoOff.has(p.id)) { selectedIds.add(p.id); autoOff.delete(p.id); }
     });
@@ -910,6 +925,11 @@ export function openDwarfProgramPanel(plans, meta) {
     if (upcoming.length) {
       info += note('Already on this Dwarf: ' + upcoming.slice(0, 6).map(b => escapeHtml(b.name) + ' ' + _dwarfHhmm(b.start) + '–' + _dwarfHhmm(b.end)).join(', ') +
         (upcoming.length > 6 ? '…' : '') + ' — the new slots go around them, without overlap.');
+    }
+    const noExposure = valid.filter(p => !_dwarfExposureOk(ctx.exposures, tasksNow[p.id]));
+    if (noExposure.length) {
+      info += note('⚠ This Dwarf has no ' + noExposure.map(p => escapeHtml(String(tasksNow[p.id].shutterName)) + 's').filter((v, i, a) => a.indexOf(v) === i).join(' / ') +
+        ' exposure: ' + noExposure.map(p => escapeHtml(tasksNow[p.id].name)).join(', ') + ' left out (the Dwarf would refuse the whole schedule).', '#ffb08a');
     }
     if (built.unplaced.length) {
       info += note('⚠ ' + built.unplaced.length + ' ticked target(s) find no free time in their visibility window on this Dwarf — they are not sent.', '#ffb08a');

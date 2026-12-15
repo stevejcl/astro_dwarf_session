@@ -26,6 +26,7 @@
     Automatic sharing: "All Dwarfs — share the targets automatically" in the Dwarf list (with 2 Dwarfs or more). Each Dwarf taking part is ticked with its spot; each target goes to a Dwarf that sees it from its spot, so that the most targets are shot in their visibility windows, around the tasks already on each Dwarf, with the most balanced slots. The VIS filter only goes to a Dwarf 3. "Send" sends one schedule to each Dwarf; a target no Dwarf can take is shown with the reason.
     A schedule from Best of Tonight is named "Best of Tonight - <Dwarf's site> / <spot> - <date>" (the catalog's own site name came first, repeating the place).
     "My Dwarf list" programs tonight once last night's dark window is over (it kept last night until noon, so in the morning every target came out without free time); a target whose window has already ended says so ("window already over").
+    A Dwarf only gets targets whose exposure it has (/api/dwarfs now lists each Dwarf's exposures): a Dwarf 2 stops at 15 s, and dwarf_python_api refuses the whole schedule for an exposure the model lacks. In automatic sharing such a Dwarf is skipped for that target; for a Dwarf picked by hand the target is unticked, its exposure marked ✕ with a warning.
     "My Dwarf list" holds 10 objects (was 5). New routes /api/spots and /api/assigned.
 
 ## [3.2.10] - 2026-12-09

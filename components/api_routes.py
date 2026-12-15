@@ -120,7 +120,7 @@ from dwarf_python_api.get_config_data import config_to_dwarf_id_str
 
 from device_registry import list_device_entries
 from site_registry import list_site_entries
-from spot_registry import spots_near
+from spot_registry import list_spot_entries, spots_near
 from components import connection_health, scheduler_runner, scheduler_loop, native_schedule, catalog_add_on
 from components import scope_archive, task_check, task_check_cache, schedule_slots
 from components.i18n import get_language
@@ -603,6 +603,10 @@ def register_api_routes() -> None:
                 "latitude": s.latitude,
                 "longitude": s.longitude,
                 "timezone": s.timezone,
+                # the site's spots and their horizon (0 = N, 90 = E), for the
+                # mosaic planner's sky limit
+                "spots": [{"name": e.name, "horizon": e.horizon}
+                          for e in list_spot_entries(s.name)],
             }
             for s in list_site_entries()
             if s.latitude is not None and s.longitude is not None

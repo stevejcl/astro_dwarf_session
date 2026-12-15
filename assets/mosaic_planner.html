@@ -123,6 +123,10 @@
         <label for="siteSelect">[[saved_site]]</label>
         <select id="siteSelect"><option value="">—</option></select>
       </div>
+      <div>
+        <label for="spotSelect">[[spot]]</label>
+        <select id="spotSelect" disabled><option value="">[[spot_none]]</option></select>
+      </div>
     </div>
     <div class="row" style="margin-top: 0.8rem;">
       <div>
@@ -323,6 +327,31 @@ function altAz(raHours, decDeg, latDeg, lonDeg, date) {
   let az = Math.acos(cosAz) * RAD;
   if (Math.sin(ha) > 0) az = 360 - az;
   return { alt: alt * RAD, az };
+}
+
+// Back from altitude/azimuth (0 = N, 90 = E) to RA (hours)/Dec (degrees).
+function altAzToRaDec(altDeg, azDeg, latDeg, lonDeg, date) {
+  const alt = altDeg * DEG, az = azDeg * DEG, lat = latDeg * DEG;
+  const sinDec = Math.sin(alt) * Math.sin(lat) + Math.cos(alt) * Math.cos(lat) * Math.cos(az);
+  const dec = Math.asin(Math.max(-1, Math.min(1, sinDec)));
+  const ha = Math.atan2(-Math.sin(az) * Math.cos(alt),
+                        Math.cos(lat) * Math.sin(alt) - Math.sin(lat) * Math.cos(alt) * Math.cos(az));
+  const lstDeg = (gmstDeg(toJulianDate(date)) + lonDeg + 360) % 360;
+  const raDeg = ((lstDeg - ha * RAD) % 360 + 360) % 360;
+  return { ra: raDeg / 15, dec: dec * RAD };
+}
+
+// The chosen spot's horizon (360 altitudes, 0 = N, 90 = E), or null:
+// the sky limit is then the minimum altitude alone.
+let currentHorizon = null;
+function horizonAt(horizon, azDeg) {
+  const base = Math.floor(azDeg), f = azDeg - base;
+  return horizon[((base % 360) + 360) % 360] * (1 - f) + horizon[(base + 1) % 360] * f;
+}
+// Lowest usable altitude in a direction: the minimum altitude, or the
+// spot's horizon where it is higher.
+function altitudeFloor(azDeg, minAltitude) {
+  return currentHorizon ? Math.max(minAltitude, horizonAt(currentHorizon, azDeg)) : minAltitude;
 }
 
 // Sun's RA/Dec via the standard USNO low-precision formula (accurate
@@ -617,15 +646,40 @@ function drawSkyChart() {
       for (let x = 0; x < CW; x += cellW) {
         const ra = xToRa(x + cellW / 2);
         const dec = yToDec(y + cellH / 2);
-        const { alt } = altAz(ra, dec, lat, lon, startDate);
-        if (alt >= minAltitude) {
+        const { alt, az } = altAz(ra, dec, lat, lon, startDate);
+        const floor = altitudeFloor(az, minAltitude);
+        if (alt >= floor) {
           // Brighter green the higher above the threshold, capped.
-          const strength = Math.min(1, (alt - minAltitude) / 45);
+          const strength = Math.min(1, (alt - floor) / 45);
           skyCtx.fillStyle = `rgba(74, 222, 128, ${0.10 + strength * 0.22})`;
+          skyCtx.fillRect(x, y, cellW, cellH);
+        } else if (alt >= minAltitude) {
+          // high enough, but behind the spot's trees or buildings
+          skyCtx.fillStyle = 'rgba(248, 113, 113, 0.16)';
           skyCtx.fillRect(x, y, cellW, cellH);
         }
       }
     }
+  }
+
+  // The spot's horizon at the start time, drawn on the RA/Dec chart.
+  if (currentHorizon && !isNaN(lat) && !isNaN(lon)) {
+    skyCtx.strokeStyle = 'rgba(248, 113, 113, 0.9)';
+    skyCtx.lineWidth = 1.5;
+    let prev = null;
+    skyCtx.beginPath();
+    for (let az = 0; az <= 360; az += 2) {
+      const eq = altAzToRaDec(horizonAt(currentHorizon, az % 360), az % 360, lat, lon, startDate);
+      const x = raToX(eq.ra), y = decToY(eq.dec);
+      if (prev && Math.abs(x - prev.x) > CW / 2) {
+        skyCtx.stroke();
+        skyCtx.beginPath();
+        prev = null;
+      }
+      if (prev === null) skyCtx.moveTo(x, y); else skyCtx.lineTo(x, y);
+      prev = { x, y };
+    }
+    skyCtx.stroke();
   }
 
   // Galactic plane band - three lines (b = -5, 0, +5 deg) for a visible
@@ -840,16 +894,63 @@ async function loadSites() {
       const option = new Option(site.name, site.name);
       option.dataset.lat = site.latitude;
       option.dataset.lon = site.longitude;
+      siteSpots[site.name] = site.spots || [];
       return option;
     }));
   } catch (error) {
     select.replaceChildren(new Option(tr('connection_error'), ''));
   }
 }
-document.getElementById('siteSelect').addEventListener('change', () => {
+// Spots of each saved site (from /api/sites) and the spot last chosen
+// on each site, remembered in this browser.
+const siteSpots = {};
+const SPOT_KEY = 'mosaic_planner_spot';
+function rememberedSpots() {
+  try { return JSON.parse(localStorage.getItem(SPOT_KEY)) || {}; } catch (e) { return {}; }
+}
+function fillSpots(siteName) {
+  const select = document.getElementById('spotSelect');
+  const spots = siteSpots[siteName] || [];
+  select.replaceChildren(new Option(tr('spot_none'), ''), ...spots.map(spot => new Option(spot.name, spot.name)));
+  select.disabled = !spots.length;
+  const wanted = rememberedSpots()[siteName];
+  select.value = spots.some(spot => spot.name === wanted) ? wanted : '';
+  applySpot();
+}
+function applySpot() {
+  const site = document.getElementById('siteSelect').value;
+  const name = document.getElementById('spotSelect').value;
+  const spot = (siteSpots[site] || []).find(s => s.name === name);
+  currentHorizon = spot && Array.isArray(spot.horizon) && spot.horizon.length === 360 ? spot.horizon : null;
+}
+document.getElementById('spotSelect').addEventListener('change', () => {
+  const site = document.getElementById('siteSelect').value;
+  if (site) {
+    const remembered = rememberedSpots();
+    remembered[site] = document.getElementById('spotSelect').value;
+    try { localStorage.setItem(SPOT_KEY, JSON.stringify(remembered)); } catch (e) { /* private mode */ }
+  }
+  applySpot();
+  drawSkyChart();
+});
+// A position typed by hand or from the browser is no longer the site's:
+// its spots don't apply there.
+function leaveSite() {
   const select = document.getElementById('siteSelect');
   const opt = select.options[select.selectedIndex];
   if (!opt || !opt.value) return;
+  if (parseFloat(opt.dataset.lat) === parseFloat(document.getElementById('lat').value) &&
+      parseFloat(opt.dataset.lon) === parseFloat(document.getElementById('lon').value)) return;
+  select.value = '';
+  fillSpots('');
+  drawSkyChart();
+}
+['lat', 'lon'].forEach(id => document.getElementById(id).addEventListener('change', leaveSite));
+document.getElementById('siteSelect').addEventListener('change', () => {
+  const select = document.getElementById('siteSelect');
+  const opt = select.options[select.selectedIndex];
+  fillSpots(opt ? opt.value : '');
+  if (!opt || !opt.value) { drawSkyChart(); return; }
   document.getElementById('lat').value = opt.dataset.lat;
   document.getElementById('lon').value = opt.dataset.lon;
   document.getElementById('geoStatus').textContent = tr('site_in_use', { name: opt.value });
@@ -906,6 +1007,7 @@ document.getElementById('geoBtn').addEventListener('click', () => {
       document.getElementById('lat').value = pos.coords.latitude.toFixed(5);
       document.getElementById('lon').value = pos.coords.longitude.toFixed(5);
       status.textContent = tr('position_found', { accuracy: Math.round(pos.coords.accuracy) });
+      leaveSite();
       drawSkyChart();
       updateTwilightTimes();
     },
@@ -1031,9 +1133,12 @@ function generateGrid(centerRa, centerDec, cols, rows, fov, overlapPct) {
 // SLOT_CHECK_MINUTES from start to end, not just at both ends.
 const SLOT_CHECK_MINUTES = 10;
 function slotIsUsable(tile, lat, lon, start, end, minAltitude, sunLimit) {
+  // the spot's horizon counts for the tiles, not for the foreground pass
+  const floorAt = az => tile.decor ? minAltitude : altitudeFloor(az, minAltitude);
   for (let t = start.getTime(); ; t += SLOT_CHECK_MINUTES * 60000) {
     const at = new Date(Math.min(t, end.getTime()));
-    if (altAz(tile.ra, tile.dec, lat, lon, at).alt < minAltitude) return false;
+    const pos = altAz(tile.ra, tile.dec, lat, lon, at);
+    if (pos.alt < floorAt(pos.az)) return false;
     if (sunAltitude(at, lat, lon) > sunLimit) return false;
     if (at.getTime() >= end.getTime()) return true;
   }
@@ -1084,8 +1189,9 @@ function scheduleTiles(tiles, lat, lon, startDate, minAltitude, getDurationForIn
     const deadline = nightEnd;
 
     while (probe < deadline) {
-      const { alt } = altAz(tile.ra, tile.dec, lat, lon, probe);
-      if (alt >= minAlt && sunAltitude(probe, lat, lon) <= sunLimit) {
+      const { alt, az } = altAz(tile.ra, tile.dec, lat, lon, probe);
+      const floor = tile.decor ? minAlt : altitudeFloor(az, minAlt);
+      if (alt >= floor && sunAltitude(probe, lat, lon) <= sunLimit) {
         // Check the tile stays above minAltitude, in the dark, for its
         // WHOLE duration - otherwise it could set or meet dawn mid-capture.
         const endProbe = new Date(probe.getTime() + durationSeconds * 1000);

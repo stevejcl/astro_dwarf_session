@@ -30,6 +30,9 @@
     The catalog has a button in the app: on the dashboard (next to Sites) and on the Programs page; it opens /catalog in a new tab.
     "My Dwarf list" holds 10 objects (was 5). New routes /api/spots and /api/assigned.
 
+    Milky Way mosaic planner: the spot's horizon as the sky limit
+    After a saved site, a spot of that site can be chosen (remembered per site in the browser; /api/sites now lists each site's spots). The sky chart then draws the spot's horizon at the start time (red line), shades green only above both the minimum altitude and that horizon, and pale red where the sky is high enough but hidden by the spot. Tiles are scheduled only while above both; the foreground pass keeps its own low limit. A position typed by hand or taken from the browser leaves the site and its spot.
+
 ## [3.2.10] - 2026-12-09
 
   ### Change

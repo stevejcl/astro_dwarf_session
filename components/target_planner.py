@@ -29,7 +29,7 @@ _TYPE_CATEGORIES = ("galaxies", "nebulae", "clusters", "stars")
 # The columns used to be hidden with Quasar's gt-xs / gt-sm classes, which
 # test the width of the browser WINDOW: Constellation and Size only appeared
 # above ~1070 px of window, and Mag vanished on a phone, although the dialog
-# (max 1024 px) often had the room. They now follow the width of the dialog
+# (max 1280 px) often had the room. They now follow the width of the dialog
 # itself (CSS container queries on .catalog-card), in four steps; what a step
 # hides from the columns is shown under the designation instead, so nothing
 # is lost on a narrow screen:
@@ -311,7 +311,7 @@ def open_catalog_dialog(
         open_catalog_dialog(session, on_pick, get_night, tz=tz, view=new_view)
 
     ui.add_css(_CATALOG_CSS)
-    with ui.dialog() as dialog, ui.card().classes("w-full max-w-5xl catalog-card"):
+    with ui.dialog() as dialog, ui.card().classes("w-full max-w-7xl catalog-card"):
         # The help and the files behind an info button (user-asked Oct 2026:
         # four lines of help took the room of the list)
         with ui.row().classes("w-full items-center no-wrap gap-1"):
@@ -359,7 +359,7 @@ def open_catalog_dialog(
             spot_choice = ui.select(
                 {all_spots: t("catalog_spot_all"), no_spot: t("catalog_spot_none"), **spot_label},
                 value=all_spots if spots else no_spot, label=t("catalog_spot"),
-            ).classes("w-48")
+            ).classes("w-72")
             spot_choice.set_visibility(bool(spots))
             min_visible = ui.select(
                 {0: t("catalog_min_visible_all"), 1: t("catalog_min_visible_any"),

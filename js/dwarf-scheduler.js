@@ -617,6 +617,11 @@ function _dwarfSameTarget(task, t) {
   return !!n(task.name) && n(task.name) === n(t.name);
 }
 
+// A window ending before the first slot could start: nothing left of it.
+function _dwarfWindowOver(t) {
+  return t._usableEnd != null && t._usableEnd < Date.now() + _DWARF_START_LEAD_MS + _DWARF_MIN_SLOT_MS;
+}
+
 const _dwarfHhmm = ms => ms ? new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—';
 
 function _dwarfVisibilityCell(t, ctx, on) {
@@ -826,7 +831,7 @@ export function openDwarfProgramPanel(plans, meta) {
     result.unassigned.forEach(u => {
       const t = _dwarfTaskFromPlan(u.plan, ctx);
       rows.push({ t: t, on: true, placed: false, tags: tagsFor(t.planId), dwarf: null, vis: '—',
-                  why: u.never ? 'masked from every spot' : 'no free time on any Dwarf' });
+                  why: u.never ? 'masked from every spot' : (_dwarfWindowOver(t) ? 'window already over' : 'no free time on any Dwarf') });
     });
     valid.filter(p => !selectedIds.has(p.id)).forEach(p => {
       const t = _dwarfTaskFromPlan(p, ctx);
@@ -878,7 +883,8 @@ export function openDwarfProgramPanel(plans, meta) {
 
     const tags = tagsFor;
     const rows = sched.shooting_tasks.map(t => ({ t: { ...t, _never: tasksNow[t.planId] && tasksNow[t.planId]._never }, on: true, placed: true, tags: tags(t.planId) }))
-      .concat(built.unplaced.map(t => ({ t: tasksNow[t.planId] || t, on: true, placed: false, tags: tags(t.planId) })))
+      .concat(built.unplaced.map(t => ({ t: tasksNow[t.planId] || t, on: true, placed: false, tags: tags(t.planId),
+                                         why: _dwarfWindowOver(tasksNow[t.planId] || t) ? 'window already over' : 'no free time' })))
       .concat(valid.filter(p => !selectedIds.has(p.id)).map(p => tasksNow[p.id])
         .filter(t => t.ra != null && t.dec != null)
         .map(t => ({ t: t, on: false, placed: false, tags: tags(t.planId) })));

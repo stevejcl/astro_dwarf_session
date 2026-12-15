@@ -146,18 +146,27 @@ function _dwselRig() {
 }
 
 function _dwselNight(site) {
-  // The night's date: today, or yesterday before noon (still last night);
-  // anchored at local noon as the Best-of-Tonight plan does (see its
-  // _planDateForNightWindow fix), so the right night is picked whatever
-  // the site's longitude.
-  var now = new Date(), d = new Date(now);
-  if (now.getHours() < 12) d.setDate(d.getDate() - 1);
-  var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  var anchor = new Date(iso + 'T12:00:00');
+  // The night's date: today, or yesterday before noon while last night's
+  // dark window is still running (user-reported Dec 2026: at 07:20, after
+  // dawn, every target came out "no free time" - last night was over;
+  // tonight is the one to program). Anchored at local noon as the
+  // Best-of-Tonight plan does (see its _planDateForNightWindow fix), so
+  // the right night is picked whatever the site's longitude.
+  function nightOf(d) {
+    var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    var anchor = new Date(iso + 'T12:00:00');
+    var win = (typeof astroNightWindow === 'function') ? astroNightWindow(anchor, site.lat, site.lon || 0) : null;
+    return { iso: iso, anchor: anchor, window: win };
+  }
+  var now = new Date(), night = nightOf(now);
+  if (now.getHours() < 12) {
+    var y = new Date(now); y.setDate(y.getDate() - 1);
+    var last = nightOf(y);
+    if (!last.window || !last.window.endUTC || last.window.endUTC.getTime() > now.getTime()) night = last;
+  }
   var nightDef = (typeof getNightDef === 'function' && typeof getActiveLocationId === 'function') ? getNightDef(getActiveLocationId()) : 'astronomical';
-  var date = (typeof pickerSampleDate === 'function') ? pickerSampleDate(iso, null, site, nightDef) : anchor;
-  var win = (typeof astroNightWindow === 'function') ? astroNightWindow(anchor, site.lat, site.lon || 0) : null;
-  return { date: date, window: win };
+  var date = (typeof pickerSampleDate === 'function') ? pickerSampleDate(night.iso, null, site, nightDef) : night.anchor;
+  return { date: date, window: night.window };
 }
 
 function _dwselProgram() {

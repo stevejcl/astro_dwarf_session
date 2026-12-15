@@ -185,6 +185,13 @@ def build_dashboard_page() -> None:
                     ui.button(
                         icon="location_on", on_click=lambda: ui.navigate.to("/sites")
                     ).props("flat round")
+                    # JD's deep sky catalog (assets/catalog.html, served at
+                    # /catalog - components/api_routes.py), user-asked Dec
+                    # 2026: it had no link in the app, only its address. A
+                    # page of its own with no way back, hence a new tab.
+                    ui.button(
+                        icon="auto_stories", on_click=lambda: ui.navigate.to("/catalog", new_tab=True)
+                    ).props("flat round").tooltip(t("catalog_page_link"))
                     # Connect All (user-requested Sep 2026): a single
                     # click to connect every currently-disconnected
                     # device instead of opening each one's own page -

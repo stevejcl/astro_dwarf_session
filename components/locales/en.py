@@ -209,6 +209,7 @@ TRANSLATIONS: dict[str, str] = {
     "prog_mosaic":                  "Mosaic",
     "mosaic_planner_link":          "Milky Way mosaic planner",
     "program_page_link":            "Programs (local + native schedule)",
+    "catalog_page_link":            "Deep sky catalog: plan the night and program several targets, shared between the Dwarfs (opens in a new tab)",
     "prog_framing_x":               "Framing X (1.0-1.8x)",
     "prog_framing_y":               "Framing Y (1.0-1.8x)",
     "prog_mosaic_count":            "Subframes per panel (1-249)",

@@ -36,18 +36,6 @@
     Milky Way mosaic planner: the spot's horizon as the sky limit
     After a saved site, a spot of that site can be chosen (remembered per site in the browser; "— none" keeps the minimum altitude alone; /api/sites now lists each site's spots). The sky chart then draws the spot's horizon at the start time (red line), shades green only above both the minimum altitude and that horizon, and pale red where the sky is high enough but hidden by the spot. Tiles are scheduled only while above both; the foreground pass keeps its own low limit. A position typed by hand or taken from the browser leaves the site and its spot.
 
-## [3.2.10] - 2026-12-09
-
-  ### Change
-    Native Schedule: the variable star button (minimum / maximum of an eclipsing binary), as in the program editor. It fills the target, sets the window around the minimum as start / end time and the photometry filter (VIS on the Dwarf 3, IR cut on the Dwarf 2). Shown when the feature is turned on from the Programs page.
-    Native Schedule: the "Keep in my objects" checkbox of the program editor. The target (Stellarium, variable star, recent or typed in) is kept in "Pick from catalog" - My objects when the task is added to the schedule; hidden for a catalog object.
-
-## [3.2.9] - 2026-12-08
-
-  ### BugFix
-    Watch page: with no capture running it shows the live view (it showed "No stacked image yet" outside a session); the stacked image is shown while a capture or a program runs, and the page switches by itself when it starts or ends.
-
-  ### Add
     Themes, and the Dwarf page reordered
     A theme is a CSS file in assets/themes/ (colours and decoration) on top of assets/themes/base.css (the structure): "Minimal" (the look of the app as it was, the default)
     and "Observatory" (each feature with its title - kicker, heading, icon - and each section a framed panel). The palette button of the dashboard chooses one (kept per browser,
@@ -63,6 +51,14 @@
     A third theme, "Observatory (full width)": Observatory over the whole window, the banner and the panels edge to edge. A theme file can build on another with /* extends: observatory */ and then only holds what it changes.
     On a wide window the Dwarf page has two columns: the live view with the actions right under it on the left, the camera settings then the positioning on the right. The action buttons take as many columns as their panel allows, so their labels are no longer cut off.
     The other pages (Programs, Explorer, Settings, Pairing, Manual connection, Sites, Logs, Watch) get the same banner, the kicker above their title and, in Observatory, framed cards and tabs.
+
+## [3.2.10] - 2026-12-09
+
+  ### Change
+    Native Schedule: the variable star button (minimum / maximum of an eclipsing binary), as in the program editor. It fills the target, sets the window around the minimum as start / end time and the photometry filter (VIS on the Dwarf 3, IR cut on the Dwarf 2). Shown when the feature is turned on from the Programs page.
+    Native Schedule: the "Keep in my objects" checkbox of the program editor. The target (Stellarium, variable star, recent or typed in) is kept in "Pick from catalog" - My objects when the task is added to the schedule; hidden for a catalog object.
+
+## [3.2.9] - 2026-12-08
 
   ### BugFix
     Watch page: with no capture running it shows the live view (it showed "No stacked image yet" outside a session); the stacked image is shown while a capture or a program runs, and the page switches by itself when it starts or ends.

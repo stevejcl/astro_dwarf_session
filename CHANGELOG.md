@@ -18,6 +18,24 @@
     Each spot can be downloaded as a Stellarium landscape (zip of a folder with landscape.ini and the .hrz horizon), with the site's location, to install from Stellarium's Landscape options. In the app's own window, a Save dialog asks where to write it.
     The horizon computation and photo alignment are in dwarf_python_api (lib/horizon_builder.py, lib/horizon_align.py): update the library with requirements-local.txt.
 
+    Catalog: share the targets between several Dwarfs, one spot each
+    "Program session to the Dwarf" (Best of Tonight and "My Dwarf list") now starts with the Dwarf, then its spot (remembered per Dwarf). The windows are computed from that Dwarf's site with the spot's horizon (and 20 degrees minimum), with a warning when the catalog's site is more than 2 km away. Each target shows whether it is visible, partly masked (with the share) or masked on its slot; a target masked all night from the spot is unticked.
+    Targets already given to a Dwarf (on the device or waiting to be synced) are flagged and unticked; after a send the panel stays open, the targets sent are marked, and the next Dwarf gets the rest.
+    Each slot now stays inside its target's visibility window from the spot (the night used to be cut into equal slots in order of setting, so a target could be shot while masked or below 20 degrees): the possible orders are tried and the one placing the most targets, with the most balanced slots, is kept. A target with less than 10 minutes of free time in its window is not sent, and the panel says so.
+    No overlap: the slots are placed around the tasks already on that Dwarf or waiting for it, and astro_dwarf_session refuses a schedule overlapping a task on the device. A schedule queued while another one waits for the same Dwarf is added to it when they do not overlap, instead of replacing it.
+    Automatic sharing: "All Dwarfs — share the targets automatically" in the Dwarf list (with 2 Dwarfs or more). Each Dwarf taking part is ticked with its spot; each target goes to a Dwarf that sees it from its spot, so that the most targets are shot in their visibility windows, around the tasks already on each Dwarf, with the most balanced slots. The VIS filter only goes to a Dwarf 3. "Send" sends one schedule to each Dwarf; a target no Dwarf can take is shown with the reason.
+    A schedule from Best of Tonight is named "Best of Tonight - <Dwarf's site> / <spot> - <date>" (the catalog's own site name came first, repeating the place).
+    "My Dwarf list" programs tonight once last night's dark window is over (it kept last night until noon, so in the morning every target came out without free time); a target whose window has already ended says so ("window already over").
+    A Dwarf only gets targets whose exposure it has (/api/dwarfs now lists each Dwarf's exposures): a Dwarf 2 stops at 15 s, and dwarf_python_api refuses the whole schedule for an exposure the model lacks. In automatic sharing such a Dwarf is skipped for that target; for a Dwarf picked by hand the target is unticked, its exposure marked ✕ with a warning.
+    JD Catalog has a button in the app: on the dashboard (next to Sites) and on the Programs page; it opens /catalog in a new tab.
+    "My Dwarf list" holds 10 objects (was 5). New routes /api/spots and /api/assigned.
+
+    "Pick from catalog": visible time tonight, per spot
+    The catalog of the program editor and of the native schedule editor gets a "Visible" column: the longest stretch of dark sky tonight above the minimum altitude (now 20 degrees by default; it used to filter on the highest altitude) and the spot's horizon, with its times. The spot is chosen above the list: all the spots of the Dwarf's site (the best one, its name shown), one of them, or no horizon. A "Visible at least" filter (a moment, 1 to 6 h) keeps only what can really be shot from there; outside favourites, recent targets and my objects the list is sorted by that time. Computed once per opening (about 0.15 s for the whole catalog), in components/catalog_visibility.py.
+
+    Milky Way mosaic planner: the spot's horizon as the sky limit
+    After a saved site, a spot of that site can be chosen (remembered per site in the browser; "— none" keeps the minimum altitude alone; /api/sites now lists each site's spots). The sky chart then draws the spot's horizon at the start time (red line), shades green only above both the minimum altitude and that horizon, and pale red where the sky is high enough but hidden by the spot. Tiles are scheduled only while above both; the foreground pass keeps its own low limit. A position typed by hand or taken from the browser leaves the site and its spot.
+
 ## [3.2.10] - 2026-12-09
 
   ### Change

@@ -81,6 +81,10 @@ def parse_native_schedule_info(info) -> list[dict]:
                 p = {}
             tasks.append({
                 "name": p.get("name", "?"),
+                # where it points: the catalog page tells a target already
+                # given to a Dwarf by these (names may differ)
+                "ra": p.get("ra"),
+                "dec": p.get("dec"),
                 "state_code": task.state,
                 # Why a task failed / was interrupted, as recorded by the
                 # device (e.g. -16310 INTERRUPTED when the Dwarf was off or
@@ -184,6 +188,8 @@ def upcoming_tasks(dwarf_uid: str, now: float | None = None) -> list[dict]:
             out.append({
                 "schedule": sched.get("name") or "",
                 "name": task.get("name") or "",
+                "ra": task.get("ra"),
+                "dec": task.get("dec"),
                 "start": start,
                 "end": end,
                 "state_code": task.get("state_code"),

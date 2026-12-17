@@ -340,6 +340,11 @@ def is_busy(dwarf_uid: str) -> bool:
     manual astro_dwarf_session run) without racing to acquire it."""
     return dwarf_uid in _command_in_flight
 
+def keep_alive(dwarf_uid: str) -> None:
+    """For a long task holding the command slot (horizon capture): it is
+    talking to the Dwarf, so the connection is not presumed lost."""
+    _check_started_at[dwarf_uid] = time.monotonic()
+
 def is_actually_connected(session: DwarfSession) -> bool:
     """session.is_connected AND no active check has failed since AND no
     command has been stuck unresolved for longer than _PRESUMED_LOST_AFTER_S."""

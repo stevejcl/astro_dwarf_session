@@ -19,7 +19,6 @@ themselves, only the JSON listing call."""
 from __future__ import annotations
 
 import asyncio
-import inspect
 from datetime import datetime
 from pathlib import Path
 
@@ -37,6 +36,7 @@ import dwarf_python_api.lib.my_logger as log
 
 from components import dwarf_media, scope_archive
 from components.i18n import t
+from components.native_save import in_app_window, save_path
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
 from components.themes import page_kicker, theme_banner
@@ -156,42 +156,6 @@ def _content_disposition(name: str) -> str:
 def _write_file(target: Path, data: bytes) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
-
-
-async def _in_app_window(client) -> bool:
-    """The click comes from this app's own window on the PC (pywebview),
-    not from a browser - a phone included (user-reported Nov 2026: with the
-    app in its window on the PC, a download asked from a phone opened the
-    Save dialog on the PC and saved the image there, nothing on the phone)."""
-    if getattr(app.native, "main_window", None) is None:
-        return False
-    try:
-        return bool(await client.run_javascript("!!window.pywebview", timeout=2.0))
-    except Exception:
-        return False
-
-
-async def _save_path(name: str) -> Path | None:
-    """Where to save in the native window (pywebview): the user's own
-    Save dialog, else the Downloads folder (user-reported Oct 2026: the
-    browser download does nothing there, unlike in a real browser).
-    NiceGUI's window proxy is async: its create_file_dialog() is awaited
-    (user-reported Oct 2026: called in a thread, it returned a coroutine
-    and the save failed)."""
-    window = getattr(app.native, "main_window", None)
-    if window is not None:
-        try:
-            import webview  # only present with the native window
-            chosen = window.create_file_dialog(webview.FileDialog.SAVE, save_filename=name)
-            if inspect.isawaitable(chosen):
-                chosen = await chosen
-        except Exception as e:  # any pywebview/platform failure: the fallback below
-            log.debug(f"Native save dialog unavailable ({e})")
-        else:
-            if not chosen:
-                return None  # cancelled
-            return Path(chosen[0] if isinstance(chosen, (list, tuple)) else chosen)
-    return Path.home() / "Downloads" / name
 
 
 def build_explorer_page() -> None:
@@ -477,12 +441,12 @@ def build_explorer_page() -> None:
                 if not path:
                     return
                 name = _download_name(path)
-                if not await _in_app_window(ui.context.client):
+                if not await in_app_window(ui.context.client):
                     ui.download.from_url(
                         f"/session/{dwarf_uid}/explorer/download?path={quote(path)}", filename=name
                     )
                     return
-                target = await _save_path(name)
+                target = await save_path(name)
                 if target is None:
                     return  # cancelled
                 notification = ui.notification(t("explorer_downloading"), spinner=True, timeout=None)

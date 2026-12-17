@@ -45,7 +45,7 @@ import uuid
 import time
 from datetime import datetime, timedelta, timezone
 
-from nicegui import run, ui
+from nicegui import app, run, ui
 
 import pending_schedules
 from components import connection_health, native_schedule
@@ -54,6 +54,8 @@ from components.datetime_picker import date_picker_input, time_picker_input
 from components.i18n import t
 from components.native_schedule import schedule_tz
 from components.dso_catalog import short_name
+from components.eclipsing_binaries import feature as eclipsing_feature
+from components.eclipsing_planner import open_minima_dialog
 from components.stellarium import get_target_from_stellarium
 from components.target_planner import build_altitude_panel, earliest_start, night_of, open_catalog_dialog
 import dwarf_python_api.lib.my_logger as log
@@ -248,67 +250,6 @@ def build_schedule_editor(session) -> None:
     if fetched_at is None or time.time() - fetched_at > _DEVICE_LIST_MAX_AGE_S:
         ui.timer(0.5, lambda: _refresh_device_schedules(quiet=True), once=True)
 
-    # min-w on the name: on a phone it wraps onto its own full-width line
-    # instead of being squeezed to a few characters; RA/Dec (~9 chars each)
-    # stay together on the next line.
-    with ui.row().classes("w-full gap-2 flex-wrap"):
-        target_name_input = ui.input(t("prog_target_name"), value=draft["name"]).classes("flex-1 min-w-[240px]")
-        with ui.row().classes("gap-2 no-wrap"):  # RA/Dec wrap together
-            ra_input = ui.input(t("prog_ra"), value=draft["ra"]).classes("w-24")
-            dec_input = ui.input(t("prog_dec"), value=draft["dec"]).classes("w-24")
-
-    stellarium_status = ui.label("").classes("text-xs")
-
-    async def _fetch_from_stellarium() -> None:
-        stellarium_status.set_text(t("prog_stellarium_fetching"))
-        stellarium_status.classes(replace="text-xs text-grey-6")
-        try:
-            target = await run.io_bound(
-                get_target_from_stellarium,
-                session.config.stellarium_ip,
-                session.config.stellarium_port,
-            )
-        except Exception as exc:
-            stellarium_status.set_text(str(exc))
-            stellarium_status.classes(replace="text-xs text-red-700")
-            return
-        target_name_input.value = target.target_name
-        ra_input.value = target.ra_hours
-        dec_input.value = str(target.dec_degrees)
-        stellarium_status.set_text(t("prog_stellarium_fetched", name=target.target_name))
-        stellarium_status.classes(replace="text-xs text-green-700")
-        _refresh_altitude(open_panel=True)
-
-    def _apply_catalog_entry(entry: dict) -> None:
-        name = short_name(entry)
-        target_name_input.value = name
-        ra_input.value = f"{entry['ra_hours']:.6f}"
-        dec_input.value = f"{entry['dec_deg']:.6f}"
-        stellarium_status.set_text(t("prog_stellarium_fetched", name=name))
-        stellarium_status.classes(replace="text-xs text-green-700")
-        _refresh_altitude(open_panel=True)
-
-    with ui.row().classes("gap-2"):
-        ui.button(t("prog_get_from_stellarium"), icon="explore", on_click=_fetch_from_stellarium).props("flat dense")
-        ui.button(
-            t("prog_pick_from_catalog"),
-            icon="menu_book",
-            on_click=lambda: open_catalog_dialog(session, _apply_catalog_entry, _current_night, tz=user_tz),
-        ).props("flat dense")
-
-    with ui.row().classes("w-full gap-2"):
-        exposure_input = ui.select(_exposure_names("tele", dwarf_type), value=draft["shutterName"], label=t("prog_exposure")).classes("flex-1")
-        gain_min, gain_max = _gain_range("tele")
-        gain_input = ui.number(t("prog_gain"), value=int(draft["gainName"]), min=gain_min, max=gain_max, step=_GAIN_STEP).classes("flex-1")
-        filter_input = ui.select(_ir_filter_names(dwarf_type), value=draft["filterModeName"], label=t("ir_filter")).classes("flex-1")
-
-    mosaic_cb = ui.checkbox(t("prog_mosaic"), value=False)
-    with ui.row().classes("w-full gap-2") as mosaic_fields:
-        h_scale_input = ui.number(t("prog_framing_x"), value=1.0, min=1.0, max=1.8, step=0.1, format="%.1f").classes("flex-1")
-        v_scale_input = ui.number(t("prog_framing_y"), value=1.0, min=1.0, max=1.8, step=0.1, format="%.1f").classes("flex-1")
-    mosaic_fields.set_visibility(False)
-    mosaic_cb.on_value_change(lambda e: mosaic_fields.set_visibility(e.value))
-
     with ui.row().classes("w-full gap-2 items-end"):
         date_input = date_picker_input(t("prog_date"), draft["date"]).classes("flex-1")
         start_time_input = time_picker_input(t("sched_start_time"), draft["startTime"]).classes("flex-1")
@@ -335,6 +276,107 @@ def build_schedule_editor(session) -> None:
         end_time_input.value = (start + timedelta(minutes=duration)).strftime("%H:%M")
 
     ui.button(t("sched_next_free_slot"), icon="schedule", on_click=lambda: _set_next_free_slot()).props("flat dense")
+
+    # min-w on the name: on a phone it wraps onto its own full-width line
+    # instead of being squeezed to a few characters; RA/Dec (~9 chars each)
+    # stay together on the next line.
+    with ui.row().classes("w-full gap-2 flex-wrap"):
+        target_name_input = ui.input(t("prog_target_name"), value=draft["name"]).classes("flex-1 min-w-[240px]")
+        with ui.row().classes("gap-2 no-wrap"):  # RA/Dec wrap together
+            ra_input = ui.input(t("prog_ra"), value=draft["ra"]).classes("w-24")
+            dec_input = ui.input(t("prog_dec"), value=draft["dec"]).classes("w-24")
+
+    stellarium_status = ui.label("").classes("text-xs")
+    # Where the target came from, for "keep in my objects" (as in the program
+    # editor): set AFTER the name, since typing a name resets it to manual.
+    target_origin = {"source": "manual", "type": "", "mag": None}
+
+    async def _fetch_from_stellarium() -> None:
+        stellarium_status.set_text(t("prog_stellarium_fetching"))
+        stellarium_status.classes(replace="text-xs text-grey-6")
+        try:
+            target = await run.io_bound(
+                get_target_from_stellarium,
+                session.config.stellarium_ip,
+                session.config.stellarium_port,
+            )
+        except Exception as exc:
+            stellarium_status.set_text(str(exc))
+            stellarium_status.classes(replace="text-xs text-red-700")
+            return
+        target_name_input.value = target.target_name
+        ra_input.value = target.ra_hours
+        dec_input.value = str(target.dec_degrees)
+        target_origin.update(source="stellarium", type="", mag=None)
+        _update_keep_visibility()
+        stellarium_status.set_text(t("prog_stellarium_fetched", name=target.target_name))
+        stellarium_status.classes(replace="text-xs text-green-700")
+        _refresh_altitude(open_panel=True)
+
+    def _apply_catalog_entry(entry: dict) -> None:
+        name = short_name(entry)
+        target_name_input.value = name
+        ra_input.value = f"{entry['ra_hours']:.6f}"
+        dec_input.value = f"{entry['dec_deg']:.6f}"
+        target_origin.update(source="recent" if entry.get("_recentOnly") else "catalog", type="", mag=None)
+        _update_keep_visibility()
+        stellarium_status.set_text(t("prog_stellarium_fetched", name=name))
+        stellarium_status.classes(replace="text-xs text-green-700")
+        _refresh_altitude(open_panel=True)
+
+    # An eclipsing binary's next minimum, as in the program editor
+    # (components/program_editor.py, user-requested Oct 2026): the star, the
+    # window around its minimum as start / end time, and the filter cutting
+    # the infrared (VIS on the D3, IR cut on the D2; the Mini has neither).
+    def _apply_minimum(minimum) -> None:
+        star = minimum.star
+        target_name_input.value = minimum.name
+        ra_input.value = f"{float(star['ra_hours']):.6f}"
+        dec_input.value = f"{float(star['dec_deg']):.6f}"
+        target_origin.update(source="variable-star", type="Variable Star", mag=star.get("mag"))
+        _update_keep_visibility()
+        stellarium_status.set_text(t("prog_stellarium_fetched", name=minimum.name))
+        stellarium_status.classes(replace="text-xs text-green-700")
+        _apply_slot(minimum.window_start, minimum.window_end)
+        _refresh_altitude(open_panel=True)
+        photometry_filter = {"3": "VIS Filter", "2": "IR_CUT"}.get(dwarf_type)
+        if photometry_filter in _ir_filter_names(dwarf_type):
+            filter_input.value = photometry_filter
+            ui.notify(t("eb_filter_set", name=photometry_filter))
+        ui.notify(t("eb_exposure_hint"), type="info", multi_line=True, timeout=12000)
+
+    ui.add_css(".icon-beside .q-btn__content { flex-wrap: nowrap; text-align: left; }")
+    with ui.row().classes("gap-2"):
+        ui.button(
+            t("prog_get_from_stellarium"), icon="explore", on_click=_fetch_from_stellarium
+        ).props("flat dense").classes("icon-beside")
+        ui.button(
+            t("prog_pick_from_catalog"),
+            icon="menu_book",
+            on_click=lambda: open_catalog_dialog(session, _apply_catalog_entry, _current_night, tz=user_tz),
+        ).props("flat dense").classes("icon-beside")
+        # Shown once turned on from the Programs page's top-right button
+        ui.button(
+            t("prog_pick_eclipse"),
+            icon="contrast",
+            on_click=lambda: open_minima_dialog(session, _apply_minimum, _current_night, tz=user_tz),
+        ).props("flat dense").classes("icon-beside").bind_visibility_from(eclipsing_feature, "enabled")
+
+    # A target from Stellarium, typed in, a variable star or a recent one is
+    # kept in "my objects" when the task is added, if ticked (the choice
+    # remembered) - hidden for a catalog object, kept already.
+    keep_cb = ui.checkbox(
+        t("prog_keep_my_objects"), value=bool(app.storage.general.get("keep_my_objects", False))
+    ).props("dense").classes("text-sm").tooltip(t("prog_keep_my_objects_hint"))
+
+    def _update_keep_visibility() -> None:
+        keep_cb.set_visibility(target_origin["source"] != "catalog")
+
+    def _on_target_typed(_e=None) -> None:
+        target_origin.update(source="manual", type="", mag=None)
+        _update_keep_visibility()
+
+    target_name_input.on_value_change(_on_target_typed)
 
     # Altitude over the night + best slot, in the DEVICE's timezone like
     # every other time on this form. Targets already in the list are
@@ -390,6 +432,18 @@ def build_schedule_editor(session) -> None:
     for field in (ra_input, dec_input, date_input, start_time_input):
         field.on_value_change(lambda _e: _refresh_altitude())
 
+    with ui.row().classes("w-full gap-2"):
+        exposure_input = ui.select(_exposure_names("tele", dwarf_type), value=draft["shutterName"], label=t("prog_exposure")).classes("flex-1")
+        gain_min, gain_max = _gain_range("tele")
+        gain_input = ui.number(t("prog_gain"), value=int(draft["gainName"]), min=gain_min, max=gain_max, step=_GAIN_STEP).classes("flex-1")
+        filter_input = ui.select(_ir_filter_names(dwarf_type), value=draft["filterModeName"], label=t("ir_filter")).classes("flex-1")
+
+    mosaic_cb = ui.checkbox(t("prog_mosaic"), value=False)
+    with ui.row().classes("w-full gap-2") as mosaic_fields:
+        h_scale_input = ui.number(t("prog_framing_x"), value=1.0, min=1.0, max=1.8, step=0.1, format="%.1f").classes("flex-1")
+        v_scale_input = ui.number(t("prog_framing_y"), value=1.0, min=1.0, max=1.8, step=0.1, format="%.1f").classes("flex-1")
+    mosaic_fields.set_visibility(False)
+    mosaic_cb.on_value_change(lambda e: mosaic_fields.set_visibility(e.value))
 
     task_list_container = ui.column().classes("w-full gap-1")
     add_status_label = ui.label("").classes("text-xs text-red-700")
@@ -465,6 +519,20 @@ def build_schedule_editor(session) -> None:
                     "sched_task_overlap_device", name=name, start=f"{start:%H:%M}", end=f"{end:%H:%M}", gap=TASK_GAP_MIN
                 ))
                 return
+        keep_note = ""
+        if keep_cb.visible:
+            app.storage.general["keep_my_objects"] = bool(keep_cb.value)
+            if keep_cb.value:
+                from components import catalog_add_on
+                try:
+                    added, kept_name = catalog_add_on.add_target(
+                        new_task["name"], ra_val, dec_val, target_origin["source"],
+                        type_name=target_origin["type"], magnitude=target_origin["mag"])
+                    keep_note = t("my_objects_added" if added else "my_objects_known", name=kept_name)
+                except (OSError, ValueError, TypeError) as e:
+                    keep_note = t("my_objects_not_saved", error=e)
+        if keep_note:
+            ui.notify(keep_note)
         tasks.append(new_task)
         tasks.sort(key=lambda tk: _task_window(tk)[0])
         # Pre-fill the next free slot: the next target usually follows

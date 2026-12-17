@@ -137,7 +137,8 @@ if not Path(ICON_NAME).exists():
 # below (user-reported Oct 2026: the rebuilt exe failed with "No module
 # named 'qrcode'" while the app ran fine from Python - PyInstaller leaves
 # out, silently, a module its own interpreter can't find).
-_IMPORT_NAMES = {"protobuf": "google.protobuf", "filelock": "filelock", "pywebview": "webview"}
+_IMPORT_NAMES = {"protobuf": "google.protobuf", "filelock": "filelock", "pywebview": "webview",
+                 "pillow": "PIL", "opencv-python-headless": "cv2"}
 missing = []
 for line in Path("requirements.txt").read_text(encoding="utf-8").splitlines():
     name = re.split(r"[<>=~!\[; ]", line.strip(), maxsplit=1)[0]

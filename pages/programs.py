@@ -130,6 +130,12 @@ def build_programs_page() -> None:
                     icon="event_note",
                     on_click=lambda: ui.navigate.to("/program-schedule?dwarf_uid=" + quote(dwarf_uid, safe="")),
                 ).props("flat round").tooltip(t("program_page_link"))
+                # JD's deep sky catalog (/catalog): several targets, shared
+                # between the Dwarfs - a new tab, it has no way back here.
+                ui.button(
+                    icon="auto_stories",
+                    on_click=lambda: ui.navigate.to("/catalog", new_tab=True),
+                ).props("flat round").tooltip(t("catalog_page_link"))
                 ui.space()
                 # Variable stars, optional (user-requested Oct 2026): turns
                 # on the editor's "Eclipsing binary minimum" button and

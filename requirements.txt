@@ -14,6 +14,14 @@ inputimeout
 
 nicegui
 
+# spot horizons built from capture photos
+numpy
+
+pillow
+
+# places the horizon capture photos from their common points
+opencv-python-headless
+
 qrcode
 
 cryptography

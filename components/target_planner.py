@@ -14,11 +14,13 @@ from typing import Callable, Optional
 from nicegui import ui
 
 from components import catalog_add_on, my_targets
+from components.catalog_visibility import best_spot, night_tracks, visibility
 from components.dso_catalog import add_on_path, catalog_source, load_catalog, max_dark_altitudes, user_entry_count
 from components.i18n import t
 import json
 
-from components.sky_altitude import compass_index, compute_night_plan
+from components.sky_altitude import compass_index, compute_night_plan, rank_spots
+from spot_registry import horizon_at, spots_near
 
 _TYPE_CATEGORIES = ("galaxies", "nebulae", "clusters", "stars")
 
@@ -27,7 +29,7 @@ _TYPE_CATEGORIES = ("galaxies", "nebulae", "clusters", "stars")
 # The columns used to be hidden with Quasar's gt-xs / gt-sm classes, which
 # test the width of the browser WINDOW: Constellation and Size only appeared
 # above ~1070 px of window, and Mag vanished on a phone, although the dialog
-# (max 1024 px) often had the room. They now follow the width of the dialog
+# (max 1280 px) often had the room. They now follow the width of the dialog
 # itself (CSS container queries on .catalog-card), in four steps; what a step
 # hides from the columns is shown under the designation instead, so nothing
 # is lost on a narrow screen:
@@ -40,6 +42,14 @@ _TYPE_CATEGORIES = ("galaxies", "nebulae", "clusters", "stars")
 _CATALOG_CSS = """
 .catalog-card { container-type: inline-size; container-name: catcard; }
 .catalog-card .cat-sub { display: none; }
+.catalog-card .cat-h-short { display: none; }
+@container catcard (max-width: 639px) {
+  .catalog-card .cat-h-long { display: none; }
+  .catalog-card .cat-h-short { display: inline; }
+}
+.catalog-card .cat-vis-sub { display: flex; flex-wrap: wrap; column-gap: 0.3em; }
+.catalog-card .cat-vis-sub > span { white-space: nowrap; }
+.catalog-card .cat-vis-sub > span:not(:last-child)::after { content: " ·"; }
 @container catcard (max-width: 899px) {
   .catalog-card .cat-c-size { display: none; }
   .catalog-card .cat-sub-x2 { display: block; }
@@ -85,6 +95,8 @@ def _catalog_columns(with_altitude: bool) -> list[dict]:
         col("size", t("catalog_col_size"), "size", css="cat-c-size"),
     ]
     if with_altitude:
+        columns.append({"name": "vis", "label": t("catalog_col_visible"), "field": "visMin", "sortable": True,
+                        "align": "left"})
         columns.append({"name": "alt", "label": t("catalog_col_max_alt"), "field": "alt", "sortable": True})
     columns.append({"name": "actions", "label": "", "field": "addOn"})
     return columns
@@ -263,10 +275,18 @@ def open_catalog_dialog(
     altitudes = (
         max_dark_altitudes(entries, location[0], location[1], night, tz=tz) if location else [None] * len(entries)
     )
+    # Visible time tonight, from the spots of the device's site (user-requested
+    # Dec 2026): each object's track once, the runs redone per spot choice.
+    tracks = night_tracks(entries, location[0], location[1], night, tz=tz) if location else None
+    spots = [s for s in spots_near(location[0], location[1]) if len(s.horizon) == 360] if location else []
+    several_sites = len({s.site for s in spots}) > 1
+    spot_label = {f"{s.site}/{s.name}": f"{s.site} - {s.name}" if several_sites else s.name for s in spots}
+    all_spots, no_spot = "all", "none"
 
     def _rank(row) -> tuple:
         group = 0 if row["fav"] else 1 if row["recent"] else 2 if row["addOn"] else 3
-        return (group, row["lastSort"], -(row["alt"] if row["alt"] is not None else -99))
+        return (group, row["lastSort"], -row["visMin"], -row["visTotal"],
+                -(row["alt"] if row["alt"] is not None else -99))
 
     rows = []
     for i, (entry, alt) in enumerate(zip(entries, altitudes)):
@@ -287,6 +307,7 @@ def open_catalog_dialog(
             "recent": rec is not None,
             "last": t("catalog_recent_last", date=rec["last"].strftime("%Y-%m-%d"), count=rec["count"]) if rec else "",
             "lastSort": 0 if rec is None else -rec["last"].timestamp(),   # the last used first
+            "visMin": 0, "visTotal": 0, "visText": "", "visSpot": "", "visWindow": "",
         })
     rows.sort(key=_rank)
     search_keys = {i: _entry_search_keys(entry) for i, entry in enumerate(entries)}
@@ -298,7 +319,7 @@ def open_catalog_dialog(
         open_catalog_dialog(session, on_pick, get_night, tz=tz, view=new_view)
 
     ui.add_css(_CATALOG_CSS)
-    with ui.dialog() as dialog, ui.card().classes("w-full max-w-5xl catalog-card"):
+    with ui.dialog() as dialog, ui.card().classes("w-full max-w-7xl catalog-card"):
         # The help and the files behind an info button (user-asked Oct 2026:
         # four lines of help took the room of the list)
         with ui.row().classes("w-full items-center no-wrap gap-1"):
@@ -340,8 +361,20 @@ def open_catalog_dialog(
                     value="",
                     label=t("catalog_col_type"),
                 ).classes("w-40")
-                min_alt = ui.number(t("catalog_min_alt"), value=0, min=0, max=90, step=5).classes("w-32")
+                min_alt = ui.number(t("catalog_min_alt"), value=20, min=0, max=85, step=5).classes("w-28")
                 min_alt.set_visibility(bool(location))
+        with ui.row().classes("w-full gap-2 items-end") as visibility_row:
+            spot_choice = ui.select(
+                {all_spots: t("catalog_spot_all"), no_spot: t("catalog_spot_none"), **spot_label},
+                value=all_spots if spots else no_spot, label=t("catalog_spot"),
+            ).classes("w-72")
+            spot_choice.set_visibility(bool(spots))
+            min_visible = ui.select(
+                {0: t("catalog_min_visible_all"), 1: t("catalog_min_visible_any"),
+                 **{h * 60: t("catalog_min_visible_hours", hours=h) for h in (1, 2, 3, 4, 6)}},
+                value=0, label=t("catalog_min_visible"),
+            ).classes("w-40")
+        visibility_row.set_visibility(bool(location))
 
         table = ui.table(
             columns=columns,
@@ -361,6 +394,21 @@ def open_catalog_dialog(
             '</q-td>',
         )
         table.add_slot("body-cell-designation", _designation_slot())
+        # a short header on a phone (user-asked Dec 2026)
+        table.add_slot(
+            "header-cell-alt",
+            '<q-th :props="props"><span class="cat-h-long">' + t("catalog_col_max_alt") + '</span>'
+            '<span class="cat-h-short">' + t("catalog_col_max_alt_short") + '</span></q-th>',
+        )
+        table.add_slot(
+            "body-cell-vis",
+            # the spot's times go under its name when the column is narrow
+            '<q-td :props="props" style="white-space: normal"><div class="text-no-wrap">{{ props.row.visText }}</div>'
+            '<div v-if="props.row.visWindow" class="text-xs text-grey-7 cat-vis-sub">'
+            '<span v-if="props.row.visSpot">{{ props.row.visSpot }}</span>'
+            '<span>{{ props.row.visWindow }}</span></div>'
+            '</q-td>',
+        )
         # "My objects" can be edited and removed again (user-requested Oct
         # 2026: the user chooses whether to keep them); a recent target
         # that isn't in the catalog can be kept
@@ -424,16 +472,41 @@ def open_catalog_dialog(
         table.on("edit_add_on", _on_edit)
         table.on("keep_recent", _on_keep_recent)
 
+        def _fmt_minutes(minutes: int) -> str:
+            return f"{minutes // 60}h{minutes % 60:02d}"
+
+        def _compute_visibility() -> None:
+            """visMin / visText of every row for the spot choice and the
+            minimum altitude, then the rows in their order again."""
+            if tracks is None:
+                return
+            floor = float(min_alt.value or 0)
+            choice = spot_choice.value
+            chosen = next((s for s in spots if f"{s.site}/{s.name}" == choice), None)
+            for r in rows:
+                if choice == all_spots and spots:
+                    spot, vis = best_spot(tracks, r["id"], floor, spots)
+                else:
+                    spot, vis = chosen, visibility(tracks, r["id"], floor, chosen.horizon if chosen else None)
+                r["visMin"], r["visTotal"] = vis.minutes, vis.total
+                if not vis.minutes:
+                    r["visText"], r["visSpot"], r["visWindow"] = "—", "", ""
+                    continue
+                r["visText"] = _fmt_minutes(vis.minutes)
+                r["visWindow"] = f"{vis.start:%H:%M}–{vis.end:%H:%M}"
+                r["visSpot"] = spot_label[f"{spot.site}/{spot.name}"] if choice == all_spots and spot else ""
+            rows.sort(key=_rank)
+
         def _apply_filters() -> None:
             wanted = category.value or ""
-            floor = float(min_alt.value or 0) if location else 0
+            least = int(min_visible.value or 0) if location else 0
             shown = view_toggle.value
             query = search.value or ""
             kept = []
             for r in rows:
                 if wanted and r["category"] != wanted:
                     continue
-                if floor and (r["alt"] is None or r["alt"] < floor):
+                if least and r["visMin"] < least:
                     continue
                 if not (shown == "all" or (shown == "fav" and r["fav"]) or (shown == "recent" and r["recent"])
                         or (shown == "mine" and r["addOn"])):
@@ -452,7 +525,13 @@ def open_catalog_dialog(
                 empty_label.set_text(t(f"catalog_view_{shown}_empty") if shown != "all" and not table.rows else "")
 
         category.on_value_change(lambda _: _apply_filters())
-        min_alt.on_value_change(lambda _: _apply_filters())
+        def _on_visibility_change(_=None) -> None:
+            _compute_visibility()
+            _apply_filters()
+
+        min_alt.on_value_change(_on_visibility_change)
+        spot_choice.on_value_change(_on_visibility_change)
+        min_visible.on_value_change(lambda _: _apply_filters())
         view_toggle.on_value_change(lambda _: _apply_filters())
         search.on_value_change(lambda _: _apply_filters())
 
@@ -473,6 +552,7 @@ def open_catalog_dialog(
         table.on("rowClick", _on_row_click)
         with ui.row().classes("w-full justify-end"):
             ui.button(t("close"), on_click=dialog.close).props("flat")
+    _compute_visibility()
     _apply_filters()
     dialog.open()
 
@@ -538,6 +618,11 @@ def _fmt(dt: Optional[datetime]) -> str:
     return dt.strftime("%H:%M") if dt else "-"
 
 
+def _duration(delta: timedelta) -> str:
+    hours, minutes = divmod(int(delta.total_seconds()) // 60, 60)
+    return f"{hours} h {minutes:02d}"
+
+
 def build_altitude_panel(
     session,
     *,
@@ -556,6 +641,7 @@ def build_altitude_panel(
     planned that night (the native schedule's other targets) - drawn on
     the chart so the next target can be fitted around them."""
     state: dict = {"plan": None}
+    auto_spot, no_spot = "auto", "none"
 
     with ui.expansion(t("planner_title"), icon="show_chart").classes("w-full") as panel:
         with ui.row().classes("w-full gap-2 items-end"):
@@ -569,6 +655,10 @@ def build_altitude_panel(
                 value="astronomical",
                 label=t("planner_darkness"),
             ).classes("w-56")
+            # shown only when the device's site has spots with a horizon
+            spot_select = ui.select({auto_spot: t("planner_spot_auto")}, value=auto_spot,
+                                    label=t("planner_spot")).classes("w-56")
+            spot_select.set_visibility(False)
         message = ui.label("").classes("text-xs text-grey-6")
         chart = ui.echart({
             "animation": False,
@@ -580,6 +670,7 @@ def build_altitude_panel(
             "series": [],
         }).classes("w-full h-64")
         summary = ui.label("").classes("text-sm")
+        ranking = ui.column().classes("w-full gap-0")
         with ui.row().classes("w-full gap-2 items-center"):
             use_best = ui.button(t("planner_use_best"), icon="schedule").props("flat dense")
             ui.label(t("planner_click_hint")).classes("text-xs text-grey-6")
@@ -589,6 +680,7 @@ def build_altitude_panel(
         message.set_text(text)
         chart.set_visibility(False)
         summary.set_text("")
+        ranking.clear()
         use_best.disable()
 
     def refresh() -> None:
@@ -601,17 +693,47 @@ def build_altitude_panel(
             _set_empty(t("planner_no_location"))
             return
         night = get_night()
-        plan = compute_night_plan(
-            target[0],
-            target[1],
-            location[0],
-            location[1],
-            night,
-            min_altitude=float(min_alt_input.value or 0),
-            darkness=darkness.value,
-            tz=tz,
-        )
+        options = {"min_altitude": float(min_alt_input.value or 0), "darkness": darkness.value, "tz": tz}
+        spots = spots_near(location[0], location[1])
+        several_sites = len({s.site for s in spots}) > 1
+        labels_of = {f"{s.site}/{s.name}": f"{s.site} - {s.name}" if several_sites else s.name for s in spots}
+        choices = {auto_spot: t("planner_spot_auto"), no_spot: t("planner_spot_none"), **labels_of}
+        if spot_select.value not in choices:
+            spot_select.value = auto_spot
+        spot_select.set_options(choices)
+        spot_select.set_visibility(bool(spots))
+
+        ranked = rank_spots(target[0], target[1], location[0], location[1], night, spots, **options)
+        chosen = None
+        if spot_select.value == auto_spot:
+            chosen = ranked[0] if ranked else None
+        elif spot_select.value != no_spot:
+            chosen = next((item for item in ranked
+                           if f"{item[0].site}/{item[0].name}" == spot_select.value), None)
+        if chosen:
+            spot, plan = chosen
+        else:
+            spot = None
+            plan = compute_night_plan(target[0], target[1], location[0], location[1], night, **options)
         state["plan"] = plan
+
+        ranking.clear()
+        with ranking:
+            if ranked:
+                ui.label(t("planner_spot_ranking")).classes("text-sm text-grey-6")
+            for position, (other, other_plan) in enumerate(ranked, 1):
+                key = f"{other.site}/{other.name}"
+                if other_plan.best_slot:
+                    text = t("planner_spot_line", name=labels_of[key],
+                             duration=_duration(other_plan.longest_duration),
+                             start=_fmt(other_plan.best_slot[0]), end=_fmt(other_plan.best_slot[1]),
+                             total=_duration(other_plan.total_duration))
+                else:
+                    text = t("planner_spot_never", name=labels_of[key])
+                selected = spot is not None and key == f"{spot.site}/{spot.name}"
+                row = ui.label(f"{position}. {text}").classes(
+                    "text-sm cursor-pointer" + (" font-bold" if selected else ""))
+                row.on("click", lambda _e, k=key: spot_select.set_value(k))
         if tz is None:
             message.set_text(t("planner_night_of", date=night.strftime("%Y-%m-%d")))
         else:
@@ -678,6 +800,14 @@ def build_altitude_panel(
         }
 
         floor = float(min_alt_input.value or 0)
+        # the spot's horizon under the target, as it moves round the sky
+        horizon_name = t("planner_horizon", name=spot.name) if spot else t("planner_horizon", name="-")
+        horizon_points = [round(horizon_at(spot.horizon, az), 1) for az in plan.target_az] if spot else []
+        chart.options["legend"] = {
+            "top": 0,
+            "data": [target_name, t("planner_moon", pct=round(plan.moon_illumination * 100)), t("planner_sun")]
+            + ([horizon_name] if spot else []),
+        }
         chart.options["xAxis"]["data"] = labels
         chart.options["series"] = [
             {
@@ -717,6 +847,15 @@ def build_altitude_panel(
                 "lineStyle": {"width": 1, "color": "#f0b840"},
                 "itemStyle": {"color": "#f0b840"},
             },
+            {
+                "name": horizon_name,
+                "type": "line",
+                "showSymbol": False,
+                "data": horizon_points,
+                "lineStyle": {"width": 1, "color": "#6b8e5a"},
+                "itemStyle": {"color": "#6b8e5a"},
+                "areaStyle": {"color": "rgba(107,142,90,0.25)", "origin": "start"},
+            },
         ]
         chart.update()
 
@@ -735,7 +874,8 @@ def build_altitude_panel(
             bits.append(t("planner_best_slot", start=_fmt(plan.best_slot[0]), end=_fmt(plan.best_slot[1])))
             use_best.enable()
         else:
-            bits.append(t("planner_no_slot", alt=round(floor)))
+            bits.append(t("planner_no_slot_spot", name=spot.name) if spot
+                        else t("planner_no_slot", alt=round(floor)))
             use_best.disable()
         bits.append(t(
             "planner_moon_info",
@@ -760,4 +900,5 @@ def build_altitude_panel(
     chart.on_point_click(_on_point_click)
     min_alt_input.on_value_change(lambda _: refresh())
     darkness.on_value_change(lambda _: refresh())
+    spot_select.on_value_change(lambda _: refresh())
     return panel, refresh

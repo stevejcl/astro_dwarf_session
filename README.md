@@ -107,6 +107,12 @@ Then open `http://<this-computer's-IP>:<port>` from any device on the same netwo
 
 On a phone, open that same address in the browser, then use "Add to Home Screen" (iOS Safari) or "Install app" (Android Chrome) to get an app-like icon with no address bar.
 
+**HTTPS for phones (app full screen).** Android installs the app as a real full-screen app only over HTTPS. On a Dwarf's **Settings** page, the last card **HTTPS for phones** turns on a second address in HTTPS on port 8443 (`https://<this-computer's-IP>:8443`, set with `ASTRO_DWARF_HTTPS_PORT`); plain HTTP and the PC's window stay as they are. Then:
+1. On the phone, download the certificate authority from the card and install it, once (the card says where: on Android *Install a certificate → CA certificate*, on iPhone the downloaded profile then full trust in *Certificate Trust Settings*).
+2. Open the HTTPS address in Chrome and choose *Install app*: it then opens full screen, without the address bar.
+
+The certificate covers this PC's local addresses (LAN, Tailscale, localhost, `<name>.local`) and is renewed by itself when an address changes, so the phone is set up only once. The app's own certificate authority is limited to private networks; a phone that already trusts Dwarfium's can use it instead (its folder in the card), and then skips step 1. Files in `~/.astro_dwarf_session/https/` (`ASTRO_DWARF_CERT_DIR` to move them).
+
 ## Usage
 
 ### Sites

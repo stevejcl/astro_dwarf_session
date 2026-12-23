@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.2.12] - 2026-12-23
+
+  ### Add
+    Bluetooth wake-up page: Dwarf Draco
+    The wake-up page (/wake-dwarf) now finds the Draco, Standard and SHO editions: it advertises "Draco_..." and not "DWARF...", so the browser never listed it. Not tested on a real Draco yet.
+
 ## [3.2.11] - 2026-12-14
 
   ### Add

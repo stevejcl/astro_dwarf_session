@@ -208,6 +208,8 @@ const SERVICES = [
   "0000daf2-0000-1000-8000-00805f9b34fb",   // Dwarf II
   "0000daf3-0000-1000-8000-00805f9b34fb",   // Dwarf 3
   "0000daf5-0000-1000-8000-00805f9b34fb",   // Dwarf mini
+  "0000daf6-0000-1000-8000-00805f9b34fb",   // Draco
+  "000daf07-0000-1000-8000-00805f9b34fb",   // Draco SHO
 ];
 
 function crc16(bytes) {
@@ -303,7 +305,7 @@ async function connect() {
   const dev = selectedDevice();
   log(dev ? t("choose") + " (" + t("expected", { name: dev.dwarfUid }) + ")" : t("choose"));
   device = await navigator.bluetooth.requestDevice({
-    filters: [{ namePrefix: "DWARF" }],
+    filters: [{ namePrefix: "DWARF" }, { namePrefix: "Draco" }],
     optionalServices: SERVICES,
   });
   log(t("connecting", { name: device.name || "?" }));

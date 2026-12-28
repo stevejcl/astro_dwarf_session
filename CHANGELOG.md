@@ -12,6 +12,8 @@
   ### BugFix
     /wake-dwarf, which holds the Wi-Fi passwords, can no longer be read by a script of another web site.
 
+    A "%" in the Wi-Fi or Bluetooth password (or the Wi-Fi name) is accepted: adding the Dwarf, or saving its settings, failed. Needs the updated dwarf_python_api: update the library with requirements-local.txt.
+
 ## [3.2.11] - 2026-12-14
 
   ### Add

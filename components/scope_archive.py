@@ -136,7 +136,7 @@ def scope_settings(config) -> tuple[str, str]:
     dwarf_id = str(getattr(config, "dwarfium_id", "") or "").strip()
     ini_path = getattr(config, "config_ini_path", "") or ""
     if (not base or not dwarf_id) and ini_path:
-        ini = configparser.ConfigParser()
+        ini = configparser.ConfigParser(interpolation=None)
         try:
             ini.read(ini_path, encoding="utf-8")
         except (configparser.Error, OSError, UnicodeDecodeError):

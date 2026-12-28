@@ -51,6 +51,7 @@
   button.send { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 1rem; cursor: pointer; margin-top: 12px; }
   button.send:disabled { opacity: 0.5; cursor: default; }
   button.small { background: none; border: 1px solid var(--border); color: var(--accent); border-radius: 6px; padding: 4px 10px; cursor: pointer; margin-left: 6px; }
+  #log div { scroll-margin: 24px; }
   #log { margin-top: 12px; font-size: 0.9rem; white-space: pre-line; }
   #log .ok { color: var(--ok); } #log .err { color: var(--err); } #log .info { color: var(--text); }
   .hotspot { margin-top: 10px; padding: 10px; border: 1px solid var(--ok); border-radius: 8px; font-size: 0.9rem; }
@@ -434,11 +435,21 @@ async function checkConfig(psd) {
 
 // --- Page --------------------------------------------------------------------
 const logEl = document.getElementById("log");
+// The messages of an action go right under its button (user-reported Dec
+// 2026: at the end of the page, they were not seen without scrolling)
+function startLog(button) {
+  logEl.replaceChildren();
+  button.closest(".card").appendChild(logEl);
+}
+function addLine(line) {
+  logEl.appendChild(line);
+  line.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
 function log(text, kind = "info") {
   const line = document.createElement("div");
   line.className = kind;
   line.textContent = text;
-  logEl.appendChild(line);
+  addLine(line);
 }
 // Its page in the app (Connect / Reconnect...)
 function setAppLink(a, uid, name) {
@@ -449,7 +460,7 @@ function logAppLink(uid, name) {
   const line = document.createElement("div"), a = document.createElement("a");
   setAppLink(a, uid, name);
   line.appendChild(a);
-  logEl.appendChild(line);
+  addLine(line);
 }
 function selectedDevice() {
   return DEVICES.find(d => d.dwarfUid === document.getElementById("dwarf").value) || null;
@@ -522,6 +533,7 @@ async function run(action, dev = selectedDevice(), psd = document.getElementById
   }
 }
 
+wakeBtn.addEventListener("click", () => startLog(wakeBtn));
 wakeBtn.addEventListener("click", () => run(async psd => {
   log(t("sending_ap"));
   const band = parseInt(document.getElementById("band").value, 10);
@@ -585,6 +597,7 @@ async function reconnectInApp(d, ip) {
 }
 
 staBtn.addEventListener("click", async () => {
+  startLog(staBtn);
   const ssid = document.getElementById("ssid").value.trim(), pwd = document.getElementById("pwd").value;
   if (!ssid || !pwd) { log(t("sta_missing"), "err"); return; }
   let back = null, backIp = "";
@@ -631,6 +644,7 @@ async function saveInApp(name) {
 }
 
 pairBtn.addEventListener("click", async () => {
+  startLog(pairBtn);
   const name = document.getElementById("new-name").value.trim();
   const site = SITES.find(s => s.name === siteSelect.value);
   if (!name) { log(t("add_name_missing"), "err"); return; }

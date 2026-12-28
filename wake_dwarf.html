@@ -165,7 +165,8 @@ const TEXTS = {
     sta_err: "Home Wi-Fi refused (code {code}) - check the network name and password.",
     sta_missing: "Enter the Wi-Fi network and its password.",
     timeout: "No answer from the Dwarf.",
-    cancelled: "No Dwarf chosen.",
+    cancelled: "No Dwarf chosen in the phone's Bluetooth window. If it stayed empty: Dwarf on and close, official app closed, Bluetooth and Location on.",
+    no_scan: "The browser could not look for the Dwarf ({error}). In the phone's settings: Bluetooth on, Location on, and for the browser's app the permissions Nearby devices and Location. Then try again.",
     error: "Bluetooth error: {error}",
     done: "Bluetooth disconnected. Reconnect from Dwarfium Lite in a minute.",
     open_app: "Open {name} in the app",
@@ -245,7 +246,8 @@ const TEXTS = {
     sta_err: "Wi-Fi de la maison refusé (code {code}) - vérifiez le nom du réseau et le mot de passe.",
     sta_missing: "Indiquez le réseau Wi-Fi et son mot de passe.",
     timeout: "Pas de réponse du Dwarf.",
-    cancelled: "Aucun Dwarf choisi.",
+    cancelled: "Aucun Dwarf choisi dans la fenêtre Bluetooth du téléphone. Si elle est restée vide : Dwarf allumé et proche, application officielle fermée, Bluetooth et Localisation activés.",
+    no_scan: "Le navigateur n'a pas pu chercher le Dwarf ({error}). Dans les réglages du téléphone : Bluetooth activé, Localisation activée, et pour l'application du navigateur les autorisations Appareils à proximité et Localisation. Puis réessayez.",
     error: "Erreur Bluetooth : {error}",
     done: "Bluetooth déconnecté. Reconnectez-le depuis Dwarfium Lite dans une minute.",
     open_app: "Ouvrir {name} dans l'app",
@@ -525,7 +527,13 @@ async function run(action, dev = selectedDevice(), psd = document.getElementById
     await checkConfig(psd);
     await action(psd);
   } catch (e) {
-    if (e && e.name === "NotFoundError") log(t("cancelled"), "err");
+    // NotFoundError: the window closed without a choice, but also Bluetooth
+    // off or not allowed to the browser (user-reported Dec 2026: "No Dwarf
+    // chosen" on a phone where nothing could be chosen)
+    if (e && e.name === "NotFoundError") {
+      const cancelled = !e.message || /cancel/i.test(e.message);
+      log(t(cancelled ? "cancelled" : "no_scan", { error: e.message }), "err");
+    }
     else log(e && e.fromDwarf ? e.message : t("error", { error: (e && e.message) || e }), "err");
   } finally {
     disconnect();

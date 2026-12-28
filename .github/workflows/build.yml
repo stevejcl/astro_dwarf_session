@@ -5,6 +5,11 @@ on:
     branches:
       - NiceGui_V3_multi
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Also publish a GitHub release (off: only the zip artifacts, to test a branch)'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -42,10 +47,15 @@ jobs:
         run: |
           python buildAstroDwarfUI.py
 
+      # A "/" (claude/...) is not allowed in an artifact name
+      - name: 🏷️ Artifact name
+        shell: bash
+        run: echo "REF_SLUG=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_ENV"
+
       - name: 📤 Upload artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: zip-${{ github.ref_name }}-${{ runner.os }}
+          name: zip-${{ env.REF_SLUG }}-${{ runner.os }}
           path: AstroDwarfUI-${{ runner.os }}.zip
 
 
@@ -53,7 +63,7 @@ jobs:
     name: 🚀 Create Release
     needs: build
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    if: (github.event_name == 'workflow_dispatch' && inputs.release) || startsWith(github.ref, 'refs/tags/')
 
     steps:
       - name: 🔄 Checkout code
@@ -69,7 +79,7 @@ jobs:
         run: |
           VERSION=${{ env.BASE_VERSION }}
 
-          if [ "${{ github.ref_name }}" ] != "NiceGui_V3_multi" ]; then
+          if [ "${{ github.ref_name }}" != "NiceGui_V3_multi" ]; then
             RUN=${{ github.run_number }}
             VERSION="${VERSION}-beta.${RUN}"
           fi

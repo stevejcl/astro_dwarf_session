@@ -51,6 +51,7 @@ from dwarf_python_api.lib.dwarf_config import DwarfConfig
 from dwarf_python_api.lib.dwarf_session import get_manager
 
 from components.ble_pairing import connect_ble, scan_dwarf_devices, write_ble_credentials
+from components.https_card import render_https_card
 from components.i18n import t
 from components.network_info import qr_svg, wake_url
 from components.pwa import add_pwa_head_tags
@@ -299,3 +300,7 @@ def build_pairing_page() -> None:
                 ui.html(qr_svg(url)).classes("w-48 h-48")
                 ui.link(url, url, new_tab=True).classes("text-xs break-all")
                 ui.label(t("settings_wake_chrome")).classes("text-xs text-grey-6")
+
+            # Also here, not only in a Dwarf's Settings: there is none yet
+            # when the first Dwarf is paired
+            render_https_card()

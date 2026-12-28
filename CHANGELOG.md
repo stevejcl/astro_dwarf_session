@@ -7,7 +7,7 @@
     When the PC is too far from the Dwarf for its Bluetooth, or has none: on the pairing page, "Pair from the phone" shows a QR code to the phone's Bluetooth page (/wake-dwarf), which has a new card "Add a new Dwarf". It sends the Site's Wi-Fi to the Dwarf, then the app saves it with its name, model and IP. New route /api/pair-dwarf, accepted from this app's own page only.
 
   ### Change
-    Wake up from the phone: the QR code and the link are in HTTPS when "HTTPS for phones" is on (no chrome://flags needed then), and the page opened in http offers its HTTPS address.
+    Wake up from the phone: the QR code and the link are in HTTPS when "HTTPS for phones" is on (no chrome://flags needed then), and the page opened in http offers its HTTPS address. The "HTTPS for phones" card is also on the pairing page, to turn it on before the first Dwarf is added.
 
   ### BugFix
     /wake-dwarf, which holds the Wi-Fi passwords, can no longer be read by a script of another web site.

@@ -52,13 +52,15 @@ def _text(value, max_length: int) -> str:
     return value
 
 
-def _lan_ip(value) -> str:
+def lan_ip(value) -> str:
+    """The IP of a Dwarf on the home network, else "" - 192.168.88.1 is its
+    own address on its hotspot."""
     try:
         ip = ipaddress.IPv4Address(value if isinstance(value, str) else "")
     except ValueError:
         return ""
     usable = ip.is_private and not (ip.is_loopback or ip.is_unspecified or ip.is_link_local)
-    return str(ip) if usable else ""
+    return str(ip) if usable and str(ip) != "192.168.88.1" else ""
 
 
 def register_from_phone(body: dict) -> str:
@@ -66,7 +68,7 @@ def register_from_phone(body: dict) -> str:
     to the running app. Returns its name; raises PairingRefused."""
     name = _text(body.get("name"), 60)
     uid = _text(body.get("dwarfUid"), 60)
-    ip = _lan_ip(body.get("ip"))
+    ip = lan_ip(body.get("ip"))
     model = next((m for m, i in DEVICE_ID_BY_MODEL.items() if i == str(body.get("dwarfId"))), "")
     ble_psd = _text(body.get("blePsd") or DEFAULT_BLE_PSD, 64)
     if not name:

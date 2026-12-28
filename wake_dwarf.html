@@ -12,7 +12,8 @@
      from a Dwarf in the garden:
        1. Bluetooth: Get config (cmd 1) - checks the Bluetooth password
        2. Bluetooth: hotspot mode (ReqAp, cmd 2)
-       3. optional: back to the home Wi-Fi (ReqSta, cmd 3)
+       3. optional: back to the home Wi-Fi (ReqSta, cmd 3); the app then
+          reconnects to it (/api/reconnect-dwarf, phone_reconnect.py)
      #add (user-requested Dec 2026): pairs a NEW Dwarf the same way - the
      Site's Wi-Fi (cmd 3), then its name, model and IP are posted to the
      app (/api/pair-dwarf, components/phone_pairing.py).
@@ -75,6 +76,7 @@
   <div class="card">
     <h2 data-i="dwarf"></h2>
     <select id="dwarf"></select>
+    <p class="hidden" id="open-app"><a></a></p>
     <label data-i="ble_psd"></label>
     <input type="text" id="ble-psd" autocomplete="off">
     <label data-i="band"></label>
@@ -165,6 +167,17 @@ const TEXTS = {
     cancelled: "No Dwarf chosen.",
     error: "Bluetooth error: {error}",
     done: "Bluetooth disconnected. Reconnect from Dwarfium Lite in a minute.",
+    open_app: "Open {name} in the app",
+    rc_running: "The app is reconnecting to {name} - this can take a minute or two...",
+    rc_connected: "{name} is connected to the app.",
+    rc_unknown: "The app doesn't know this Dwarf.",
+    rc_program: "A program is running on {name}: the app leaves it alone.",
+    rc_elsewhere: "{name} is used by another Astro Dwarf Session on the PC.",
+    rc_taken: "{name} is used by another app (the official one?): close it, then tap Reconnect on its page.",
+    rc_wrong: "Another Dwarf answers at the IP of {name}: check it in its Settings.",
+    rc_cancelled: "{name} was disconnected in the app.",
+    rc_failed: "{name} doesn't answer the app yet. Try Reconnect on its page in a moment.",
+    rc_network: "The app doesn't answer: put this phone back on the home Wi-Fi, then use Reconnect on the Dwarf's page.",
     add_title: "Add a new Dwarf",
     add_hint: "Pairs a Dwarf the app doesn't know yet: sends it the Site's Wi-Fi over Bluetooth, then saves it in the app with its IP.",
     add_name: "Name of the Dwarf in the app",
@@ -175,7 +188,7 @@ const TEXTS = {
     add_known: "{name} is already in the app - use the cards above for it.",
     add_no_ip: "The Dwarf gave no IP: it may still be joining the Wi-Fi. Try again in a minute.",
     add_joined: "On the Wi-Fi - IP {ip}. Saving it in the app...",
-    add_ok: "{name} added. Open the app's home page to connect it.",
+    add_ok: "{name} added.",
     add_retry: "The Dwarf itself is ready: tap Pair again to only save it, without Bluetooth.",
     add_err_name: "This name can't be used: 60 characters at most, without quotes or backslashes.",
     add_err_name_used: "The name {name} is already used by a configuration of the app (perhaps of a removed Dwarf) - choose another one.",
@@ -234,6 +247,17 @@ const TEXTS = {
     cancelled: "Aucun Dwarf choisi.",
     error: "Erreur Bluetooth : {error}",
     done: "Bluetooth déconnecté. Reconnectez-le depuis Dwarfium Lite dans une minute.",
+    open_app: "Ouvrir {name} dans l'app",
+    rc_running: "L'app se reconnecte à {name} - cela peut prendre une minute ou deux...",
+    rc_connected: "{name} est connecté à l'app.",
+    rc_unknown: "L'app ne connaît pas ce Dwarf.",
+    rc_program: "Un programme tourne sur {name} : l'app n'y touche pas.",
+    rc_elsewhere: "{name} est utilisé par un autre Astro Dwarf Session sur le PC.",
+    rc_taken: "{name} est utilisé par une autre app (l'officielle ?) : fermez-la, puis touchez Reconnecter sur sa page.",
+    rc_wrong: "Un autre Dwarf répond à l'IP de {name} : vérifiez-la dans ses Réglages.",
+    rc_cancelled: "{name} a été déconnecté dans l'app.",
+    rc_failed: "{name} ne répond pas encore à l'app. Essayez Reconnecter sur sa page dans un moment.",
+    rc_network: "L'app ne répond pas : remettez ce téléphone sur le Wi-Fi de la maison, puis utilisez Reconnecter sur la page du Dwarf.",
     add_title: "Ajouter un nouveau Dwarf",
     add_hint: "Appaire un Dwarf que l'app ne connaît pas encore : lui envoie le Wi-Fi du Site en Bluetooth, puis l'enregistre dans l'app avec son IP.",
     add_name: "Nom du Dwarf dans l'app",
@@ -244,7 +268,7 @@ const TEXTS = {
     add_known: "{name} est déjà dans l'app - utilisez les cartes au-dessus.",
     add_no_ip: "Le Dwarf n'a pas donné d'IP : il est peut-être encore en train de rejoindre le Wi-Fi. Réessayez dans une minute.",
     add_joined: "Sur le Wi-Fi - IP {ip}. Enregistrement dans l'app...",
-    add_ok: "{name} ajouté. Ouvrez la page d'accueil de l'app pour le connecter.",
+    add_ok: "{name} ajouté.",
     add_retry: "Le Dwarf lui-même est prêt : touchez encore Appairer pour seulement l'enregistrer, sans Bluetooth.",
     add_err_name: "Ce nom ne convient pas : 60 caractères au plus, sans guillemets droits ni barre oblique inversée.",
     add_err_name_used: "Le nom {name} est déjà pris par une configuration de l'app (peut-être d'un Dwarf retiré) - choisissez-en un autre.",
@@ -416,11 +440,24 @@ function log(text, kind = "info") {
   line.textContent = text;
   logEl.appendChild(line);
 }
+// Its page in the app (Connect / Reconnect...)
+function setAppLink(a, uid, name) {
+  a.href = "/session/" + encodeURIComponent(uid);
+  a.textContent = t("open_app", { name });
+}
+function logAppLink(uid, name) {
+  const line = document.createElement("div"), a = document.createElement("a");
+  setAppLink(a, uid, name);
+  line.appendChild(a);
+  logEl.appendChild(line);
+}
 function selectedDevice() {
   return DEVICES.find(d => d.dwarfUid === document.getElementById("dwarf").value) || null;
 }
 function fillFromDevice() {
-  const d = selectedDevice();
+  const d = selectedDevice(), link = document.getElementById("open-app");
+  link.classList.toggle("hidden", !d);
+  if (d) setAppLink(link.querySelector("a"), d.dwarfUid, d.name || d.dwarfUid);
   document.getElementById("ble-psd").value = (d && d.blePsd) || "DWARF_12345678";
   document.getElementById("ssid").value = (d && d.ssid) || "";
   document.getElementById("pwd").value = (d && d.pwd) || "";
@@ -513,16 +550,58 @@ async function joinWifi(psd, ssid, pwd) {
   return answer.fields[5] || "";                                     // ResSta
 }
 
-staBtn.addEventListener("click", () => {
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function api(path, options) {
+  const response = await fetch(path, options);
+  if (!response.ok) throw new Error(response.status);
+  return (await response.json()).state;
+}
+// The app (on the PC) connects to the Dwarf again, followed from here. The
+// phone may itself be changing Wi-Fi: a few failed requests are normal.
+async function reconnectInApp(d, ip) {
+  const name = d.name || d.dwarfUid;
+  let state = "running", asked = false, failures = 0;
+  log(t("rc_running", { name }));
+  for (const end = Date.now() + 240000; state === "running" && Date.now() < end; ) {
+    try {
+      state = asked
+        ? await api("/api/reconnect-dwarf?dwarfUid=" + encodeURIComponent(d.dwarfUid))
+        : await api("/api/reconnect-dwarf", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dwarfUid: d.dwarfUid, ip }),
+          });
+      asked = true;
+      failures = 0;
+    } catch (e) {
+      if (++failures >= 10) { state = "network"; break; }
+    }
+    if (state === "running") await sleep(3000);
+  }
+  if (state === "running") state = "failed";
+  if (state === "connected" && ip) d.ip = ip;
+  log(t("rc_" + state, { name }), state === "connected" ? "ok" : "err");
+  logAppLink(d.dwarfUid, name);
+}
+
+staBtn.addEventListener("click", async () => {
   const ssid = document.getElementById("ssid").value.trim(), pwd = document.getElementById("pwd").value;
   if (!ssid || !pwd) { log(t("sta_missing"), "err"); return; }
-  run(async psd => {
+  let back = null, backIp = "";
+  await run(async psd => {
     const ip = await joinWifi(psd, ssid, pwd) || "?";
     log(t("sta_ok", { ip }), "ok");
+    // The Dwarf really chosen in the Bluetooth list, not the one expected
+    back = DEVICES.find(d => d.dwarfUid === device.name) || null;
+    backIp = ip === "?" ? "" : ip;
+    if (back) return;
     const d = selectedDevice();
     if (d && d.ip && ip !== "?" && ip !== d.ip) log(t("sta_ip_changed", { old: d.ip }), "err");
     log(t("done"));
   });
+  if (!back) return;
+  setBusy(true);
+  try { await reconnectInApp(back, backIp); } finally { setBusy(false); }
 });
 
 // A new Dwarf: on the Site's Wi-Fi, then saved in the app. Kept in `joined`
@@ -541,8 +620,9 @@ async function saveInApp(name) {
     result = await response.json();
   } catch (e) { result = { error: "network" }; }
   if (result.ok) {
-    joined = null;
     log(t("add_ok", { name: result.name }), "ok");
+    logAppLink(joined.dwarfUid, result.name);
+    joined = null;
     return;
   }
   log(t("add_err_" + result.error, { name: result.name || name }), "err");

@@ -95,6 +95,14 @@ POST /api/pair-dwarf
     A new Dwarf paired from the phone (/wake-dwarf page, see
     components/phone_pairing.py). Only from this app's own page.
     -> {"ok": true, "name"} or {"error": code, "name"}
+
+POST /api/reconnect-dwarf
+    body: {"dwarfUid", "ip"}
+    A known Dwarf put back on the home Wi-Fi by the same page: its IP is
+    updated and the app reconnects to it (components/phone_reconnect.py).
+    Only from this app's own page. -> {"state"}, then followed with
+GET  /api/reconnect-dwarf?dwarfUid=...
+    -> {"state": "running"|"connected"|<why not>}
 ```
 
 CORS: the catalogue page has a different origin (a local file or another
@@ -128,7 +136,7 @@ from device_registry import list_device_entries
 from site_registry import list_site_entries
 from spot_registry import list_spot_entries, spots_near
 from components import connection_health, scheduler_runner, scheduler_loop, native_schedule, catalog_add_on
-from components import https_server, phone_pairing
+from components import https_server, phone_pairing, phone_reconnect
 from components import scope_archive, task_check, task_check_cache, schedule_slots
 from components.i18n import get_language
 from components.json_files import write_json_atomic
@@ -505,6 +513,23 @@ def register_api_routes() -> None:
             return JSONResponse({"error": "save"}, status_code=500)
         log.notice(f"[pair-dwarf] {name} added from the phone.")
         return JSONResponse({"ok": True, "name": name})
+
+    @app.post("/api/reconnect-dwarf")
+    async def api_reconnect_dwarf(request: Request):
+        """See phone_reconnect.py."""
+        if not phone_pairing.same_origin(request.headers.get("origin"), request.headers.get("host")):
+            return JSONResponse({"error": "origin"}, status_code=403)
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict) or not isinstance(body.get("dwarfUid"), str):
+            return JSONResponse({"error": "data"}, status_code=400)
+        return JSONResponse({"state": phone_reconnect.start(body["dwarfUid"], body.get("ip"))})
+
+    @app.get("/api/reconnect-dwarf")
+    async def api_reconnect_dwarf_state(dwarfUid: str):
+        return JSONResponse({"state": phone_reconnect.state(dwarfUid)})
 
     def _fill_native_from_cache(device_entry: dict, dwarf_uid: str, error_code: str) -> None:
         """Falls back to the last successfully-read native schedule

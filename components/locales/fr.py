@@ -319,7 +319,7 @@ TRANSLATIONS: dict[str, str] = {
     "settings_force_ble_success":   "Reconnect\u00e9 et enregistr\u00e9 automatiquement - nouvelle IP : {ip}",
     "settings_wake_title":        "R\u00e9veil depuis le t\u00e9l\u00e9phone (hotspot)",
     "settings_wake_hint":         "Si le Dwarf ne r\u00e9pond plus sur le Wi-Fi et que ce PC est trop loin pour le Bluetooth : ouvrez cette page sur le t\u00e9l\u00e9phone, pr\u00e8s du Dwarf - son Bluetooth bascule le Dwarf sur son hotspot, ce qui le r\u00e9veille, puis le remet sur le Wi-Fi de la maison.",
-    "settings_wake_chrome":       "Android : Chrome n'autorise le Bluetooth en http que pour une adresse ajout\u00e9e dans chrome://flags (\u00ab Insecure origins treated as secure \u00bb) - la page l'explique. iPhone : le navigateur Bluefy.",
+    "settings_wake_chrome":       "Le Bluetooth demande une page s\u00e9curis\u00e9e : activez \u00ab HTTPS pour les t\u00e9l\u00e9phones \u00bb (derni\u00e8re carte des R\u00e9glages d'un Dwarf) et ce lien passe en https. Sinon, Android : Chrome ne l'autorise que pour une adresse ajout\u00e9e dans chrome://flags (\u00ab Insecure origins treated as secure \u00bb) - la page l'explique. iPhone : le navigateur Bluefy.",
     "https_title":                 "HTTPS pour téléphones (application plein écran)",
     "https_hint":                  "Android n'installe cette application en plein écran qu'en HTTPS. Une fois activé, ce PC répond aussi en HTTPS sur le port 8443 (le HTTP et cette fenêtre restent inchangés) : le téléphone fait confiance une fois à l'autorité de certification, puis ouvre l'adresse HTTPS et installe l'application.",
     "https_enable":                "HTTPS activé (port 8443)",
@@ -485,6 +485,8 @@ TRANSLATIONS: dict[str, str] = {
     "pairing_connection_failed":    "Connexion BLE/WiFi \u00e9chou\u00e9e - voir les logs pour le d\u00e9tail.",
     "pairing_uid_not_written":      "Connect\u00e9, mais dwarf_uid n'a pas \u00e9t\u00e9 \u00e9crit dans {config_py} (v\u00e9rifier la ligne DWARF_UID dans le template).",
     "pairing_success":              "{device_name} appair\u00e9 (uid={dwarf_uid}, ip={dwarf_ip}).",
+    "pairing_phone_title":          "Appairer depuis le t\u00e9l\u00e9phone",
+    "pairing_phone_hint":           "Ce PC est trop loin du Dwarf ou n'a pas de Bluetooth : ouvrez cette page sur le t\u00e9l\u00e9phone, pr\u00e8s du Dwarf, et utilisez sa carte \u00ab Ajouter un nouveau Dwarf \u00bb. Le Site doit d\u00e9j\u00e0 exister, avec son Wi-Fi.",
     "ffmpeg_missing":                "FFmpeg introuvable dans le PATH - l'aper\u00e7u RTSP en direct ne fonctionnera pas (le reste de l'application n'est pas affect\u00e9). Installez-le depuis {url} (d\u00e9compressez et ajoutez le dossier bin/ au PATH), puis relancez l'application.",
 
     # -- Sites page --------------------------------------------------------

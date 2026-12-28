@@ -89,6 +89,12 @@ POST /api/program
 
     -> {"ok": true, "mode": "started"|"scheduled"|"saved_not_connected"|
         "saved_busy", "filepath": "..."}
+
+POST /api/pair-dwarf
+    body: {"name", "site", "dwarfUid", "dwarfId", "ip", "blePsd"}
+    A new Dwarf paired from the phone (/wake-dwarf page, see
+    components/phone_pairing.py). Only from this app's own page.
+    -> {"ok": true, "name"} or {"error": code, "name"}
 ```
 
 CORS: the catalogue page has a different origin (a local file or another
@@ -122,6 +128,7 @@ from device_registry import list_device_entries
 from site_registry import list_site_entries
 from spot_registry import list_spot_entries, spots_near
 from components import connection_health, scheduler_runner, scheduler_loop, native_schedule, catalog_add_on
+from components import https_server, phone_pairing
 from components import scope_archive, task_check, task_check_cache, schedule_slots
 from components.i18n import get_language
 from components.json_files import write_json_atomic
@@ -425,7 +432,7 @@ def register_api_routes() -> None:
         return HTMLResponse(html)
 
     @app.get("/wake-dwarf")
-    def wake_dwarf_page():
+    def wake_dwarf_page(request: Request):
         """Wakes up a Dwarf over Bluetooth from the PHONE's browser
         (wake_dwarf.html): hotspot mode, then optionally back to the home
         Wi-Fi - user-requested Oct 2026, a Dwarf mini no longer answering
@@ -434,7 +441,14 @@ def register_api_routes() -> None:
         Bluetooth). One file, its texts in English and French: the app's
         language and the known Dwarfs (their Bluetooth password and home
         Wi-Fi from config.ini, as Settings shows them) are set here.
-        ?uid= preselects a Dwarf, client-side."""
+        ?uid= preselects a Dwarf, client-side. #add: its card that pairs a
+        new Dwarf (components/phone_pairing.py), with the Sites' Wi-Fi.
+
+        The page holds Wi-Fi passwords: not given to a script of another
+        web site (Origin is sent by fetch(), not when the page is opened)."""
+        origin = request.headers.get("origin")
+        if origin and not phone_pairing.same_origin(origin, request.headers.get("host")):
+            return JSONResponse({"error": "origin"}, status_code=403)
         page_path = _bundled_path("wake_dwarf.html")
         if not page_path.exists():
             return JSONResponse({"error": f"wake_dwarf.html not found at {page_path}"}, status_code=404)
@@ -453,14 +467,44 @@ def register_api_routes() -> None:
                 "pwd": cfg.ble_sta_pwd,
             })
         lang = "fr" if get_language() == "fr" else "en"
-        # "</" escaped: a Wi-Fi name can't close the <script> early
-        devices_js = json.dumps(devices).replace("</", "<\\/")
+        sites = [{"name": s.name, "ssid": s.wifi_ssid, "pwd": s.wifi_password} for s in list_site_entries()]
+        # The same page in HTTPS, at the address the phone already uses
+        https_url = ""
+        if https_server.is_running() and request.url.hostname:
+            https_url = f"https://{request.url.hostname}:{https_server.HTTPS_PORT}/wake-dwarf"
+
+        def js(value) -> str:
+            # "<" escaped: a Wi-Fi name can't close the <script> early
+            return json.dumps(value).replace("<", "\\u003c")
+
         html = page_path.read_text(encoding="utf-8").replace(
             "<head>",
-            f"<head>\n<script>window.WD_LANG = {json.dumps(lang)}; window.WD_DEVICES = {devices_js};</script>",
+            f"<head>\n<script>window.WD_LANG = {js(lang)}; window.WD_DEVICES = {js(devices)}; "
+            f"window.WD_SITES = {js(sites)}; window.WD_HTTPS_URL = {js(https_url)};</script>",
             1,
         )
         return HTMLResponse(html)
+
+    @app.post("/api/pair-dwarf")
+    async def api_pair_dwarf(request: Request):
+        """A new Dwarf paired from the phone - see phone_pairing.py."""
+        if not phone_pairing.same_origin(request.headers.get("origin"), request.headers.get("host")):
+            return JSONResponse({"error": "origin"}, status_code=403)
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "data"}, status_code=400)
+        try:
+            name = await run.io_bound(phone_pairing.register_from_phone, body)
+        except phone_pairing.PairingRefused as e:
+            return JSONResponse({"error": e.code, "name": e.name}, status_code=409)
+        except Exception as e:
+            log.error(f"[pair-dwarf] {type(e).__name__}: {e}")
+            return JSONResponse({"error": "save"}, status_code=500)
+        log.notice(f"[pair-dwarf] {name} added from the phone.")
+        return JSONResponse({"ok": True, "name": name})
 
     def _fill_native_from_cache(device_entry: dict, dwarf_uid: str, error_code: str) -> None:
         """Falls back to the last successfully-read native schedule

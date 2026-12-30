@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.12] - 2026-12-30
+
+  ### Add
+    Exposure check of a short test session
+    The explorer's large view and the View / Check dialog have a "Check the exposure" button (single captures): three raw FITS of the session are read from the Dwarf, a click on the star in the first one gives its peak against the level where it saturates (3300 ADU on the green channel, 12-bit data), its signal / noise, and the longest of this Dwarf's exposures at that gain that keeps the peak under 80 %. A saturated star says so: test again with a shorter exposure or a lower gain.
+    Same measure as the "Check exposure" button of Dwarfium Scope Archive's Siril script, without Siril, plate solve nor comparison stars; nothing is written on the PC.
+
 ## [3.2.11] - 2026-12-14
 
   ### Add

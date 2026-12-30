@@ -374,6 +374,9 @@ def build_explorer_page() -> None:
                             scope_archive.watch_presence(
                                 archive_link, lambda: scope_archive.transfer_url(session.config, current_path[0])
                             )
+                            # Exposure check of a test session (components/exposure_check.py)
+                            exposure_button = ui.button(icon="exposure", on_click=lambda: _check_exposure()) \
+                                .props("flat round dense").tooltip(t("exposure_check_button"))
                             with ui.button(icon="download").props("flat round dense").tooltip(
                                 t("explorer_download")
                             ):
@@ -460,6 +463,12 @@ def build_explorer_page() -> None:
                 notification.dismiss()
                 ui.notify(t("explorer_downloaded", path=str(target)), type="positive", timeout=8000)
 
+            async def _check_exposure() -> None:
+                from components.exposure_check_dialog import open_exposure_check
+
+                await open_exposure_check(
+                    session, current_path[0].rsplit("/", 1)[0], dialog_target_label.text)
+
             async def _look_for_png(path: str) -> None:
                 """The session's PNG, looked for over FTP when the large
                 view opens (the album listing only gives the JPG)."""
@@ -472,6 +481,8 @@ def build_explorer_page() -> None:
 
             async def open_dialog(entry: dict) -> None:
                 current_path[0] = entry["filePath"]
+                # A single capture only: a mosaic's panels don't show the same stars
+                exposure_button.set_visibility(bool(entry.get("astroImageDetails")))
                 archive_link.set_visibility(scope_archive.transfer_url(session.config, entry["filePath"]) is not None)
                 background_tasks.create(_look_for_png(entry["filePath"]))
                 url = _thumbnail_url(session.config.dwarf_ip, entry["filePath"])

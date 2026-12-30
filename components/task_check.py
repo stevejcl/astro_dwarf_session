@@ -23,6 +23,7 @@ from dwarf_python_api.lib.dwarf_utils import perform_list_astro_sessions_http
 
 from components import scope_archive, task_check_cache
 from components.current_activity import program_target
+from components.exposure_check_dialog import open_exposure_check
 from components.i18n import t
 from components.site_time import site_tz
 from pages.explorer import (
@@ -149,6 +150,7 @@ def summarize(session, task: dict) -> dict:
         "integration": None,
         "thumbnailPath": thumbnailPath,
         "folder": folderName,
+        "singleCapture": bool(entry.get("astroImageDetails")),
     }
     if info:
         out["stacked"], out["taken"] = info.get("shotsStacked"), info.get("shotsTaken")
@@ -216,6 +218,13 @@ async def open_task_check(session, task: dict, make_dialog=_page_level_dialog, o
                 "w-full rounded"
             )
         media = result["thumbnailPath"] or ""
+        if media and result["singleCapture"]:
+            # Exposure check of a test session (components/exposure_check.py)
+            ui.button(
+                t("exposure_check_button"),
+                icon="exposure",
+                on_click=lambda: open_exposure_check(session, media.rsplit("/", 1)[0], result["target"]),
+            ).props("flat dense no-caps")
         if scope_archive.transfer_url(session.config, media):
             # Archive with Dwarfium Scope Archive (its import then Transfer page,
             # in its own window when it has one - scope_archive.py)

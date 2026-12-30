@@ -42,8 +42,16 @@ def watch_url() -> str:
 
 
 def wake_url(dwarf_uid: str = "") -> str:
-    """The phone's Bluetooth wake-up page (/wake-dwarf, wake_dwarf.html)."""
-    url = f"http://{get_local_ip()}:{get_lan_port()}/wake-dwarf"
+    """The phone's Bluetooth wake-up page (/wake-dwarf, wake_dwarf.html) -
+    in HTTPS when it is on (Settings, "HTTPS for phones"): browsers give
+    Bluetooth to secure pages only."""
+    from components import https_server
+
+    if https_server.is_running():
+        ip = (https_server.local_ips() or [get_local_ip()])[0]
+        url = f"https://{ip}:{https_server.HTTPS_PORT}/wake-dwarf"
+    else:
+        url = f"http://{get_local_ip()}:{get_lan_port()}/wake-dwarf"
     return f"{url}?uid={quote(dwarf_uid)}" if dwarf_uid else url
 
 

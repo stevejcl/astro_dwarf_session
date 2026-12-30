@@ -129,7 +129,9 @@ def apply_site_to_ini(config_ini: str, site: SiteEntry, include_wifi: bool = Tru
     already wrote those two (plus ble_psd, which isn't part of a Site at
     all) - writing them again here would be redundant, not wrong, but
     this keeps "who writes what" unambiguous."""
-    ini = configparser.ConfigParser()
+    # interpolation=None here and for every config.ini: a "%" in a Wi-Fi or
+    # Bluetooth password is a "%" (it raised, the Dwarf could not be saved)
+    ini = configparser.ConfigParser(interpolation=None)
     ini.read(config_ini)
     if not ini.has_section("CONFIG"):
         ini.add_section("CONFIG")

@@ -7,6 +7,19 @@
     The explorer's large view and the View / Check dialog have a "Check the exposure" button (single captures): five raw FITS spread over the session are read from the Dwarf, a click on the star in the first one gives its peak against the level where it saturates (3300 ADU on the green channel, 12-bit data), its signal / noise, and the longest of this Dwarf's exposures at that gain that keeps the peak under 80 %. Above that level but not clipped (4095), the exposure given is approximate. A clipped star says so: test again with a shorter exposure or a lower gain. A reminder for variable stars: the exposure holds for the star's brightness during the test.
     Same measure as the "Check exposure" button of Dwarfium Scope Archive's Siril script, without Siril, plate solve nor comparison stars; nothing is written on the PC.
 
+    Pair a new Dwarf from the phone
+    When the PC is too far from the Dwarf for its Bluetooth, or has none: on the pairing page, "Pair from the phone" shows a QR code to the phone's Bluetooth page (/wake-dwarf), which has a new card "Add a new Dwarf". It sends the Site's Wi-Fi to the Dwarf, then the app saves it with its name, model and IP. New route /api/pair-dwarf, accepted from this app's own page only.
+
+  ### Change
+    Wake up from the phone: after "Back to the home Wi-Fi", the app reconnects to the Dwarf by itself and saves its new IP if it changed; the phone shows the result. The page also has a link to the Dwarf's page in the app, and its messages are now right under the button tapped (they were at the end of the page). When the browser is not allowed to use Bluetooth, or it is off, the page says so instead of "No Dwarf chosen". New route /api/reconnect-dwarf, accepted from this app's own page only.
+
+    Wake up from the phone: the QR code and the link are in HTTPS when "HTTPS for phones" is on (no chrome://flags needed then), and the page opened in http offers its HTTPS address. The "HTTPS for phones" card is also on the pairing page, to turn it on before the first Dwarf is added.
+
+  ### BugFix
+    /wake-dwarf, which holds the Wi-Fi passwords, can no longer be read by a script of another web site.
+
+    A "%" in the Wi-Fi or Bluetooth password (or the Wi-Fi name) is accepted: adding the Dwarf, or saving its settings, failed. Needs the updated dwarf_python_api: update the library with requirements-local.txt.
+
 ## [3.2.11] - 2026-12-14
 
   ### Add

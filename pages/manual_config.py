@@ -163,7 +163,7 @@ def build_manual_config_page() -> None:
                 if dwarfium_id.isdigit():
                     # Opened from Dwarfium-Hub for a Dwarf of Scope Archive:
                     # saved linked to it (Settings > Scope Archive)
-                    ini = configparser.ConfigParser()
+                    ini = configparser.ConfigParser(interpolation=None)
                     ini.read(config_ini, encoding="utf-8")
                     if not ini.has_section("CONFIG"):
                         ini.add_section("CONFIG")

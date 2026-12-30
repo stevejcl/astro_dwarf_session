@@ -257,6 +257,15 @@ def clear_manual_disconnect(dwarf_uid: str) -> None:
     _manual_disconnect.discard(dwarf_uid)
 
 
+def is_manually_disconnected(dwarf_uid: str) -> bool:
+    return dwarf_uid in _manual_disconnect
+
+
+def connected_since(dwarf_uid: str, moment: float) -> bool:
+    """A connection was made after `moment` (time.monotonic())."""
+    return _connected_at.get(dwarf_uid, 0.0) > moment
+
+
 def mark_priority_pending(dwarf_uid: str) -> None:
     """Call right before attempting to acquire the command slot for a
     higher-priority request (a NEW scheduler_runner run, or a manual

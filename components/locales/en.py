@@ -319,7 +319,7 @@ TRANSLATIONS: dict[str, str] = {
     "settings_force_ble_success":   "Reconnected and saved automatically - new IP: {ip}",
     "settings_wake_title":        "Wake up from the phone (hotspot)",
     "settings_wake_hint":         "If the Dwarf no longer answers on the Wi-Fi and this PC is too far for Bluetooth: open this page on the phone, close to the Dwarf - its Bluetooth switches the Dwarf to its hotspot, which wakes it up, then back to the home Wi-Fi.",
-    "settings_wake_chrome":       "Android: Chrome allows Bluetooth over http only for an address added in chrome://flags (\"Insecure origins treated as secure\") - the page explains it. iPhone: the Bluefy browser.",
+    "settings_wake_chrome":       "Bluetooth needs a secure page: turn on \"HTTPS for phones\" (last card of this page), then reload the page: this link becomes an https one. Without it, Android: Chrome allows it only for an address added in chrome://flags (\"Insecure origins treated as secure\") - the page explains it. iPhone: the Bluefy browser.",
     "https_title":                 "HTTPS for phones (app full screen)",
     "https_hint":                  "Android installs this app as a full-screen app only over HTTPS. Once on, this PC also answers in HTTPS on port 8443 (plain HTTP and this window unchanged): the phone trusts the certificate authority once, then opens the HTTPS address and installs the app.",
     "https_enable":                "HTTPS on (port 8443)",
@@ -510,6 +510,8 @@ TRANSLATIONS: dict[str, str] = {
     "pairing_connection_failed":    "BLE/WiFi connection failed - check the logs for details.",
     "pairing_uid_not_written":      "Connected, but dwarf_uid was not written to {config_py} (check the DWARF_UID line in the template).",
     "pairing_success":              "{device_name} paired (uid={dwarf_uid}, ip={dwarf_ip}).",
+    "pairing_phone_title":          "Pair from the phone",
+    "pairing_phone_hint":           "This PC is too far from the Dwarf, or has no Bluetooth: open this page on the phone, close to the Dwarf, and use its \"Add a new Dwarf\" card. The Site must exist first, with its Wi-Fi.",
     "ffmpeg_missing":                "FFmpeg not found in PATH - live RTSP preview will not work (the rest of the application is unaffected). Install it from {url} (unzip and add the bin/ folder to PATH), then restart the application.",
 
     # -- Sites page --------------------------------------------------------

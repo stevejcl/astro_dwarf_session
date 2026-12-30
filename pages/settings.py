@@ -70,7 +70,7 @@ from components.theme import apply_theme
 
 
 def _read_ini(path: str) -> configparser.ConfigParser:
-    ini = configparser.ConfigParser()
+    ini = configparser.ConfigParser(interpolation=None)
     ini.read(path)
     if not ini.has_section("CONFIG"):
         ini.add_section("CONFIG")

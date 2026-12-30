@@ -104,20 +104,25 @@ async def open_exposure_check(session, folder: str, title: str) -> None:
         found = [s for s in result.stars if s]
         peak = max(s.peak for s in found)
         share = round(100 * peak / check.SATURATION_ADU)
-        if result.saturated:
-            ui.label(t("exposure_check_saturated", count=result.saturated, total=len(found))) \
+        if result.clipped:
+            ui.label(t("exposure_check_saturated", count=result.clipped, total=len(found))) \
                 .classes("text-negative text-base font-medium")
             ui.label(t("exposure_check_saturated_hint")).classes("text-sm")
         elif result.longest_s is None:
             ui.label(t("exposure_check_no_longest")).classes("text-warning text-sm")
         else:
+            if result.saturated:
+                # Above the limit, not clipped: still computed, less exactly
+                ui.label(t("exposure_check_too_bright", count=result.saturated, total=len(found))) \
+                    .classes("text-negative text-base font-medium")
             name, is_max = check.exposure_to_use(result.longest_s, _exposure_names(session.config))
             if name is None:
                 text = t("exposure_check_too_long", seconds=f"{result.longest_s:.3g}")
             elif is_max:
                 text = t("exposure_check_max", exposure=name)
             else:
-                text = t("exposure_check_longest", exposure=name, seconds=f"{result.longest_s:.3g}")
+                key = "exposure_check_approximate" if result.saturated else "exposure_check_longest"
+                text = t(key, exposure=name, seconds=f"{result.longest_s:.3g}")
             ui.label(text).classes("text-positive text-base font-medium")
         text = t("exposure_check_peak", peak=round(peak), limit=check.SATURATION_ADU, share=share)
         if result.longest_s is not None:

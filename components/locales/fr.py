@@ -386,6 +386,8 @@ TRANSLATIONS: dict[str, str] = {
     "exposure_check_no_star": "Aucune étoile trouvée à cet endroit : cliquez plus près.",
     "exposure_check_saturated": "Saturée sur {count} image(s) sur {total}",
     "exposure_check_saturated_hint": "La bonne pose ne peut pas se calculer sur une étoile saturée : refaites un court essai avec une pose plus courte ou un gain plus bas.",
+    "exposure_check_too_bright": "Trop lumineuse sur {count} image(s) sur {total} : au-dessus de la limite, mais pas écrêtée",
+    "exposure_check_approximate": "Pose maximale approximative à ce gain : {exposure} s (calculée : {seconds} s) - à vérifier par un autre court essai",
     "exposure_check_longest": "Pose maximale à ce gain : {exposure} s (calculée : {seconds} s)",
     "exposure_check_max": "Pas de saturation jusqu'à {exposure} s, la pose la plus longue de ce Dwarf, à ce gain",
     "exposure_check_too_long": "Pose maximale à ce gain : {seconds} s, plus courte que les poses de ce Dwarf : baissez le gain.",

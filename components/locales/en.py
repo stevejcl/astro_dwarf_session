@@ -386,6 +386,8 @@ TRANSLATIONS: dict[str, str] = {
     "exposure_check_no_star": "No star found there: click closer to it.",
     "exposure_check_saturated": "Saturated in {count} of {total} image(s)",
     "exposure_check_saturated_hint": "The right exposure can't be computed from a saturated star: do another short test with a shorter exposure or a lower gain.",
+    "exposure_check_too_bright": "Too bright in {count} of {total} image(s): above the limit, but not clipped",
+    "exposure_check_approximate": "Approximate longest exposure at this gain: {exposure} s (computed: {seconds} s) - check it with another short test",
     "exposure_check_longest": "Longest exposure at this gain: {exposure} s (computed: {seconds} s)",
     "exposure_check_max": "Not saturated up to {exposure} s, the longest exposure of this Dwarf, at this gain",
     "exposure_check_too_long": "Longest exposure at this gain: {seconds} s, shorter than this Dwarf's own exposures: lower the gain.",

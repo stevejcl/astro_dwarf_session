@@ -30,6 +30,7 @@ from components import dwarf_media
 # Mini, Dec 2026: 1831 to 2706 ADU over 3 frames, same S/N)
 FRAMES = 5
 SATURATION_ADU = 3300       # 12-bit data (4095), not linear well before
+CLIPPED_ADU = 4090          # a pixel there is clipped (4095): its real level is unknown
 TARGET_SHARE = 0.8          # peak wanted at most, as a share of it
 
 _FITS_BLOCK = 2880
@@ -50,6 +51,7 @@ class Frame:
     name: str
     cards: dict
     green: object            # 2-D float32 array
+    brightest: object        # same size: the brighter of the two green pixels
 
 
 @dataclass
@@ -59,13 +61,17 @@ class Star:
     peak: float
     background: float
     snr: float
+    clipped: bool = False    # a green pixel of its peak at the sensor's maximum
 
 
 @dataclass
 class Result:
     stars: list = field(default_factory=list)      # one Star or None per frame
-    saturated: int = 0                             # frames where it is
-    longest_s: float | None = None                 # None: saturated, or exposure unknown
+    saturated: int = 0                             # frames above SATURATION_ADU
+    clipped: int = 0                               # those at the sensor's maximum
+    # None: clipped, or exposure unknown. Approximate when saturated: the sensor
+    # is a few % off linear there, the 20 % margin covers it
+    longest_s: float | None = None
 
 
 # ------------------------------------------------------------------- FITS
@@ -122,12 +128,17 @@ def parse_fits(data: bytes):
 
 
 def green_channel(pixels, pattern: str = "RGGB"):
-    """Mean of the two green pixels of each 2x2 cell."""
+    """(mean, brighter) of the two green pixels of each 2x2 cell - one of them
+    can be clipped with a mean well under the maximum."""
+    import numpy as np
+
     height, width = pixels.shape[0] // 2 * 2, pixels.shape[1] // 2 * 2
     p = pixels[:height, :width]
     if (pattern or "RGGB").upper().startswith("G"):      # GRBG, GBRG
-        return (p[0::2, 0::2] + p[1::2, 1::2]) / 2
-    return (p[0::2, 1::2] + p[1::2, 0::2]) / 2           # RGGB, BGGR
+        a, b = p[0::2, 0::2], p[1::2, 1::2]
+    else:                                                # RGGB, BGGR
+        a, b = p[0::2, 1::2], p[1::2, 0::2]
+    return (a + b) / 2, np.maximum(a, b)
 
 
 def _number(cards: dict, key: str) -> float | None:
@@ -161,7 +172,7 @@ def load_frames(dwarf_ip: str, folder: str, progress=None) -> list[Frame]:
             cards, pixels = parse_fits(data or b"")
         except (ValueError, KeyError):
             continue
-        frames.append(Frame(name, cards, green_channel(pixels, cards.get("BAYERPAT", ""))))
+        frames.append(Frame(name, cards, *green_channel(pixels, cards.get("BAYERPAT", ""))))
     if not frames:
         raise CheckError("read")
     return frames
@@ -260,12 +271,16 @@ def measure(frames: list[Frame], x: float, y: float, search_r: int) -> Result | 
             continue
         if star.peak >= SATURATION_ADU:
             result.saturated += 1
-            continue
+            around = frame.brightest[max(0, star.y - 3):star.y + 4, max(0, star.x - 3):star.x + 4]
+            star.clipped = float(around.max()) >= CLIPPED_ADU
+            if star.clipped:
+                result.clipped += 1
+                continue
         exposure = exposure_s(frame)
         if exposure:
             longest.append(
                 exposure * (TARGET_SHARE * SATURATION_ADU - star.background) / (star.peak - star.background))
-    if longest and not result.saturated and min(longest) > 0:
+    if longest and not result.clipped and min(longest) > 0:
         result.longest_s = min(longest)
     return result
 

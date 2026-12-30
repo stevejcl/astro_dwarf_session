@@ -184,8 +184,10 @@ def load_frames(dwarf_ip: str, folder: str, progress=None) -> list[Frame]:
 def find_star(green, x: float, y: float, search_r: int) -> Star | None:
     """The brightest star within search_r of x, y, None when there is none
     (peak under 5 sigma of the sky around, or a lone hot pixel). Measured as
-    the Siril script does (its _star_measure): peak within 3 px, sky from a
-    ring of 12-20 px, signal / noise in a circle of 4 px with 1 e-/ADU."""
+    the Siril script does (its _star_measure): sky from a ring of 12-20 px,
+    signal / noise in a circle of 4 px with 1 e-/ADU - but the peak within 1 px
+    of the centre, not 3: on long exposures a hot pixel next to the star was
+    taken for it."""
     import numpy as np
 
     height, width = green.shape
@@ -195,9 +197,12 @@ def find_star(green, x: float, y: float, search_r: int) -> Star | None:
     x0, y0 = max(0, x - search_r), max(0, y - search_r)
     box = green[y0:y + search_r + 1, x0:x + search_r + 1]
     gy, gx = np.mgrid[y0:y0 + box.shape[0], x0:x0 + box.shape[1]]
-    # Brightest 3x3 mean, so that a hot pixel alone isn't taken for the star
+    # Brightest 3x3 sum, its brightest pixel counted as the second one: a hot
+    # pixel alone neither passes for the star nor pulls its centre
     padded = np.pad(box, 1, mode="edge")
-    smooth = sum(padded[dy:dy + box.shape[0], dx:dx + box.shape[1]] for dy in range(3) for dx in range(3)) / 9.0
+    cells = np.sort(np.stack([padded[dy:dy + box.shape[0], dx:dx + box.shape[1]]
+                              for dy in range(3) for dx in range(3)]), axis=0)
+    smooth = cells[:8].sum(axis=0) + cells[7]
     smooth = np.where(np.hypot(gx - x, gy - y) <= search_r, smooth, -np.inf)
     iy, ix = np.unravel_index(int(np.argmax(smooth)), smooth.shape)
     cx, cy = x0 + int(ix), y0 + int(iy)
@@ -211,7 +216,7 @@ def find_star(green, x: float, y: float, search_r: int) -> Star | None:
         return None
     background = float(np.median(ring))
     sigma = float(1.4826 * np.median(np.abs(ring - background)))
-    peak = float(cut[dist <= 3].max())
+    peak = float(cut[dist < 1.5].max())
     if sigma <= 0 or peak - background < 5 * sigma or (cut[dist <= 1.5] > background + 3 * sigma).sum() < 3:
         return None
     aperture = cut[dist <= 4]
@@ -271,7 +276,8 @@ def measure(frames: list[Frame], x: float, y: float, search_r: int) -> Result | 
             continue
         if star.peak >= SATURATION_ADU:
             result.saturated += 1
-            around = frame.brightest[max(0, star.y - 3):star.y + 4, max(0, star.x - 3):star.x + 4]
+            # Its centre only: a hot pixel nearby says nothing of the star
+            around = frame.brightest[max(0, star.y - 1):star.y + 2, max(0, star.x - 1):star.x + 2]
             star.clipped = float(around.max()) >= CLIPPED_ADU
             if star.clipped:
                 result.clipped += 1

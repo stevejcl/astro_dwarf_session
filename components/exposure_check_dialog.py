@@ -146,6 +146,9 @@ async def open_exposure_check(session, folder: str, title: str) -> None:
                         picture.classes("cursor-crosshair")
                     ui.label(t("exposure_check_frame", index=i + 1, peak=round(star.peak),
                                background=round(star.background), snr=round(star.snr))).classes("text-xs text-grey-7")
+                    if star.clipped:
+                        # The peak shown is a mean of two pixels: it can be under 4095
+                        ui.label(t("exposure_check_clipped")).classes("text-xs text-negative font-medium")
         ui.label(t("exposure_check_refine")).classes("text-xs text-grey-6")
 
     async def _refine(e, star) -> None:

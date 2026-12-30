@@ -396,6 +396,7 @@ TRANSLATIONS: dict[str, str] = {
     "exposure_check_margin": "La pose maximale le garde sous 80 %.",
     "exposure_check_variable": "Étoile variable ? Gardez une marge : cette pose vaut pour sa luminosité pendant l'essai.",
     "exposure_check_frame": "Image {index} : pic {peak}, fond {background}, S/B {snr}",
+    "exposure_check_clipped": "Saturée : un pixel de l'étoile est au maximum (4095)",
     "exposure_check_lost": "Image {index} : étoile non retrouvée.",
     "exposure_check_refine": "Mauvaise étoile ? Cliquez sur la bonne dans le premier agrandissement, ou dans la grande image.",
     "exposure_check_err_list": "Le dossier de la session n'a pas pu être listé (FTP du Dwarf).",

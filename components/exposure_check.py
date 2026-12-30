@@ -25,7 +25,10 @@ from dataclasses import dataclass, field
 
 from components import dwarf_media
 
-FRAMES = 3                  # frames read from the Dwarf (about 17 MB each on a Dwarf 3)
+# Frames read from the Dwarf (about 17 MB each on a Dwarf 3). 5: a star on few
+# pixels has a peak that depends on where it falls on them (user's DY Peg on a
+# Mini, Dec 2026: 1831 to 2706 ADU over 3 frames, same S/N)
+FRAMES = 5
 SATURATION_ADU = 3300       # 12-bit data (4095), not linear well before
 TARGET_SHARE = 0.8          # peak wanted at most, as a share of it
 

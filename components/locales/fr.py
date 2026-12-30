@@ -392,6 +392,7 @@ TRANSLATIONS: dict[str, str] = {
     "exposure_check_no_longest": "Pas saturée, mais la pose maximale ne peut pas être calculée.",
     "exposure_check_peak": "Pic le plus haut : {peak} sur {limit} ADU ({share} %).",
     "exposure_check_margin": "La pose maximale le garde sous 80 %.",
+    "exposure_check_variable": "Étoile variable ? Gardez une marge : cette pose vaut pour sa luminosité pendant l'essai.",
     "exposure_check_frame": "Image {index} : pic {peak}, fond {background}, S/B {snr}",
     "exposure_check_lost": "Image {index} : étoile non retrouvée.",
     "exposure_check_refine": "Mauvaise étoile ? Cliquez sur la bonne dans le premier agrandissement, ou dans la grande image.",

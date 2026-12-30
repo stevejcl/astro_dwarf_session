@@ -123,9 +123,11 @@ async def open_exposure_check(session, folder: str, title: str) -> None:
         if result.longest_s is not None:
             text += " " + t("exposure_check_margin")
         ui.label(text).classes("text-sm")
-        with ui.row().classes("w-full gap-3 no-wrap"):
+        if result.longest_s is not None:
+            ui.label(t("exposure_check_variable")).classes("text-sm text-grey-7")
+        with ui.grid().classes("w-full gap-3 grid-cols-3 sm:grid-cols-5"):
             for i, (star, cut) in enumerate(zip(result.stars, cuts)):
-                with ui.column().classes("gap-1 flex-1 min-w-0 max-w-[160px]"):
+                with ui.column().classes("gap-1 min-w-0"):
                     if star is None:
                         ui.label(t("exposure_check_lost", index=i + 1)).classes("text-xs text-warning")
                         continue

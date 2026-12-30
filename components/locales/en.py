@@ -392,6 +392,7 @@ TRANSLATIONS: dict[str, str] = {
     "exposure_check_no_longest": "Not saturated, but the longest exposure can't be computed.",
     "exposure_check_peak": "Highest peak: {peak} of {limit} ADU ({share} %).",
     "exposure_check_margin": "The longest exposure keeps it under 80 %.",
+    "exposure_check_variable": "Variable star? Keep a margin: this exposure is for its brightness during the test.",
     "exposure_check_frame": "Image {index}: peak {peak}, sky {background}, S/N {snr}",
     "exposure_check_lost": "Image {index}: the star wasn't found.",
     "exposure_check_refine": "Wrong star? Click the right one in the first close-up, or in the large image.",

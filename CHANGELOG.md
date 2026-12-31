@@ -20,6 +20,8 @@
 
     A "%" in the Wi-Fi or Bluetooth password (or the Wi-Fi name) is accepted: adding the Dwarf, or saving its settings, failed. Needs the updated dwarf_python_api: update the library with requirements-local.txt.
 
+    On a phone in portrait, the exposure could not be seen in the camera settings and in the program editor: the fields now go to the next line when the screen is too narrow.
+
 ## [3.2.11] - 2026-12-14
 
   ### Add

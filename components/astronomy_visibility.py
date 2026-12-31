@@ -20,6 +20,8 @@ from datetime import (
 
 from zoneinfo import ZoneInfo
 
+from spot_registry import horizon_at
+
 
 UTC = timezone.utc
 
@@ -82,6 +84,33 @@ def altitude(
     return math.degrees(
         math.asin(max(-1.0, min(1.0, sin_alt)))
     )
+
+
+def azimuth(
+    ra_hours: float,
+    dec_degrees: float,
+    latitude: float,
+    longitude: float,
+    moment: datetime,
+) -> float:
+    """Direction of the target, 0 = North, 90 = East."""
+
+    ha = math.radians(
+        gmst_degrees(julian_date(moment))
+        + longitude
+        - ra_hours * 15.0
+    )
+
+    dec = math.radians(dec_degrees)
+    lat = math.radians(latitude)
+
+    return math.degrees(
+        math.atan2(
+            -math.cos(dec) * math.sin(ha),
+            math.sin(dec) * math.cos(lat)
+            - math.cos(dec) * math.sin(lat) * math.cos(ha),
+        )
+    ) % 360.0
 
 
 def sun_equatorial(moment: datetime):
@@ -157,7 +186,15 @@ def evaluate_catalogue(
     now: datetime | None = None,
     min_altitude: float = MIN_ALTITUDE,
     min_window_minutes: int = MIN_WINDOW_MINUTES,
+    spots: list[tuple[str, list[float]]] | None = None,
 ) -> list[dict]:
+    """Visibility of each target during one night.
+
+    spots: the places of the site, as (name, horizon of 360 altitudes). A
+    target is then visible only above both min_altitude and the horizon of
+    the spot; the spot with the best window is kept ("spot", "horizon" of
+    the row, None without spots or when no spot sees the target).
+    """
 
     latitude, longitude = validate_site(
         latitude, longitude
@@ -218,12 +255,53 @@ def evaluate_catalogue(
 
     for key, target in catalogue.items():
 
-        windows = []
-        active = []
-        peak = None
-        previous = None
+        track = []
 
-        def finish_window():
+        for moment in samples:
+            alt = altitude(
+                target["ra"], target["dec"],
+                latitude, longitude, moment,
+            )
+            direction = (
+                azimuth(
+                    target["ra"], target["dec"],
+                    latitude, longitude, moment,
+                )
+                if spots and alt >= min_altitude else None
+            )
+            track.append((moment, alt, direction))
+
+        peak = max((alt for _, alt, _ in track), default=None)
+
+        def find_windows(horizon):
+
+            windows = []
+            active = []
+            previous = None
+
+            for moment, alt, direction in track:
+
+                if (
+                    previous is not None
+                    and moment - previous != step
+                ):
+                    finish_window(active, windows)
+
+                if alt >= min_altitude and (
+                    horizon is None
+                    or alt >= horizon_at(horizon, direction)
+                ):
+                    active.append((moment, alt))
+                else:
+                    finish_window(active, windows)
+
+                previous = moment
+
+            finish_window(active, windows)
+
+            return windows
+
+        def finish_window(active, windows):
 
             if len(active) < 2:
                 active.clear()
@@ -252,43 +330,27 @@ def evaluate_catalogue(
 
             active.clear()
 
-        for moment in samples:
-
-            if (
-                previous is not None
-                and moment - previous != step
-            ):
-                finish_window()
-
-            alt = altitude(
-                target["ra"],
-                target["dec"],
-                latitude,
-                longitude,
-                moment,
-            )
-
-            peak = alt if peak is None else max(peak, alt)
-
-            if alt >= min_altitude:
-                active.append((moment, alt))
-            else:
-                finish_window()
-
-            previous = moment
-
-        finish_window()
-
-        best = max(
-            windows,
-            key=lambda window: (
+        def window_rank(window):
+            return (
                 window["minutes"] >= GOOD_WINDOW_MINUTES
                 and window["peak_altitude"] >= GOOD_ALTITUDE,
                 window["minutes"],
                 window["peak_altitude"],
-            ),
-            default=None,
-        )
+            )
+
+        windows, best, spot, spot_horizon = [], None, None, None
+
+        for name, horizon in spots or [(None, None)]:
+
+            found = find_windows(horizon)
+            candidate = max(found, key=window_rank, default=None)
+
+            if candidate and (
+                best is None
+                or window_rank(candidate) > window_rank(best)
+            ):
+                windows, best = found, candidate
+                spot, spot_horizon = name, horizon
 
         if not best:
             status = "unavailable"
@@ -309,6 +371,8 @@ def evaluate_catalogue(
             "peak_altitude": peak,
             "best": best,
             "windows": windows,
+            "spot": spot,
+            "horizon": spot_horizon,
         })
 
     order = {

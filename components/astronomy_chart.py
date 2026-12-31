@@ -13,6 +13,7 @@ from nicegui import ui
 
 from components.astronomy_visibility import (
     altitude,
+    azimuth,
     validate_site,
     MIN_ALTITUDE,
     STEP_MINUTES,
@@ -20,6 +21,9 @@ from components.astronomy_visibility import (
 )
 
 from components.astronomy_moon import moon_state
+from components.i18n import t
+
+from spot_registry import horizon_at
 
 
 LABELS = {
@@ -83,7 +87,7 @@ def chart_text(language, key):
 
 def build_altitude_profile(
     ra, dec, latitude, longitude, start, end,
-    *, step_minutes=STEP_MINUTES,
+    *, step_minutes=STEP_MINUTES, horizon=None,
 ):
     latitude, longitude = validate_site(latitude, longitude)
 
@@ -142,6 +146,9 @@ def build_altitude_profile(
             "time": moment,
             "object": object_altitude,
             "moon": lunar_altitude,
+            "horizon": horizon_at(horizon, azimuth(
+                ra, dec, latitude, longitude, moment,
+            )) if horizon else None,
         })
 
     return {
@@ -249,6 +256,17 @@ def altitude_svg(
             f'class="{css}" fill="none"/>'
         )
 
+    if samples[0]["horizon"] is not None:
+        # the trees and roofs in the target's direction
+        outline = " ".join(
+            f'{x(item["time"]):.2f},{y(item["horizon"]):.2f}'
+            for item in samples
+        )
+        parts.append(
+            f'<polygon points="{left},{bottom} {outline} {right},{bottom}" '
+            'class="ads-chart-spot-horizon"/>'
+        )
+
     add_curve(samples, "object", "ads-chart-object-line")
 
     if show_moon:
@@ -316,6 +334,7 @@ def altitude_svg(
 def render_altitude_chart(
     *, ra, dec, latitude, longitude, window,
     optimal=None, timezone_name, language="en", min_altitude=MIN_ALTITUDE,
+    spot=None, horizon=None,
 ):
     if not window:
         return
@@ -331,6 +350,7 @@ def render_altitude_chart(
             profile = build_altitude_profile(
                 ra, dec, latitude, longitude,
                 window["start"], window["end"],
+                horizon=horizon,
             )
 
         except (ValueError, TypeError, KeyError, OverflowError):
@@ -382,6 +402,13 @@ def render_altitude_chart(
                         text += f": {min_altitude:g} deg"
 
                     ui.label(text)
+
+            if horizon:
+                with ui.row().classes("ads-chart-legend-item"):
+                    ui.element("span").classes(
+                        "ads-chart-swatch is-spot-horizon"
+                    )
+                    ui.label(t("planner_horizon", name=spot or ""))
 
         with ui.row().classes("ads-chart-controls w-full"):
             if any(item["moon"] is not None for item in profile["samples"]):

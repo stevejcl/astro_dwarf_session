@@ -276,7 +276,7 @@ const toDate = v => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? 
 
 // ── targets from the address ──────────────────────────────────────────────
 const q = new URLSearchParams(location.search);
-const SITE = { name: q.get('site') || '', lat: q.has('lat') ? parseFloat(q.get('lat')) : null, lon: q.has('lon') ? parseFloat(q.get('lon')) : null };
+const SITE = { name: q.get('site') || '', spot: q.get('spot') || '', lat: q.has('lat') ? parseFloat(q.get('lat')) : null, lon: q.has('lon') ? parseFloat(q.get('lon')) : null };
 let raw = [];
 if (q.has('targets')) { try { raw = JSON.parse(q.get('targets')) || []; } catch (e) { raw = []; } }
 else raw = [{ name: q.get('name'), id: q.get('id'), ra: q.get('ra'), dec: q.get('dec'), start: q.get('start'), end: q.get('end') }];
@@ -295,7 +295,7 @@ if (MULTI) {
   $('t-name').textContent = T.name; document.title = 'Dwarf - ' + T.name;
   let sub = (T.id && T.id !== T.name ? T.id + ' · ' : '') + 'RA ' + fmtRa(T.ra) + ' · Dec ' + fmtDec(T.dec);
   if (T.start && T.end) sub += ' · ' + TXT.window + ' ' + hhmm(T.start) + '–' + hhmm(T.end);
-  if (SITE.name) sub += ' · ' + TXT.site + ' ' + SITE.name;
+  if (SITE.name) sub += ' · ' + TXT.site + ' ' + SITE.name + (SITE.spot ? ' - ' + SITE.spot : '');
   $('t-sub').textContent = sub;
 }
 $('slot-title').textContent = MULTI ? TXT.slots : TXT.slot;

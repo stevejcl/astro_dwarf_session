@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from nicegui import ui, run
 
-from components.i18n import get_language
+from components.i18n import get_language, t
 from components.target_selector import TARGETS
 from components.astronomy_catalogue import (
     load_ads_catalogue, normalize_id, search_catalogue,
@@ -22,6 +22,7 @@ from components.target_thumbnails import (
     registered_target_image_key,
 )
 from components.astronomy_visibility import evaluate_catalogue
+from components.target_visibility import chosen_spots, spots_of_site
 from components.astronomy_moon import assess_window
 from components.astronomy_chart import render_altitude_chart
 
@@ -51,6 +52,7 @@ LABELS = {
         "error": "Could not calculate visibility",
         "details": "Times are shown in the observation site's timezone.",
         "warning": "Clouds, artificial light pollution, filters and obstacles are not included. Moonlight impact is an estimate.",
+        "warning_spot": "The horizon of the spot is taken into account. Clouds, artificial light pollution and filters are not. Moonlight impact is an estimate.",
         "mosaic_hint": "The mosaic planner calculates its own tile schedule.",
         "summary": "Recommended objects",
         "none": "No qualifying window for the selected night.",
@@ -76,6 +78,7 @@ LABELS = {
         "error": "Zichtbaarheid kon niet worden berekend",
         "details": "Alle tijden staan in de tijdzone van de observatielocatie.",
         "warning": "Bewolking, kunstmatige lichtvervuiling, filters en obstakels worden niet meegenomen. De invloed van maanlicht is een schatting.",
+        "warning_spot": "De horizon van de plek wordt meegenomen. Bewolking, kunstmatige lichtvervuiling en filters niet. De invloed van maanlicht is een schatting.",
         "mosaic_hint": "De mozaïekplanner berekent zelf de planning per opname.",
         "summary": "Aanbevolen objecten",
         "none": "Geen geschikt tijdslot voor de gekozen nacht.",
@@ -101,6 +104,7 @@ LABELS = {
         "error": "Calcul de visibilité impossible",
         "details": "Les heures utilisent le fuseau du site.",
         "warning": "Nuages, pollution lumineuse artificielle, filtres et obstacles ne sont pas inclus. Influence lunaire estimée.",
+        "warning_spot": "L'horizon du spot est pris en compte. Nuages, pollution lumineuse artificielle et filtres ne sont pas inclus. Influence lunaire estimée.",
         "mosaic_hint": "Le planificateur de mosaïque calcule ses propres créneaux.",
         "summary": "Objets recommandés",
         "none": "Aucun créneau adapté pour cette nuit.",
@@ -1096,6 +1100,16 @@ def render_compact_object(
                     visibility_labels[status]
                 ).classes("ads-smart-object-status")
 
+                if result.get("spot"):
+
+                    with ui.row().classes("ads-compact-spot"):
+
+                        ui.icon("place")
+
+                        ui.label(
+                            f'{t("catalog_spot")}: {result["spot"]}'
+                        )
+
                 if moon:
 
                     impact = moon["impact"]
@@ -1257,6 +1271,8 @@ def render_compact_object(
                                     timezone_name=zone.key,
                                     language=language,
                                     min_altitude=result.get("min_altitude", 25.0),
+                                    spot=result.get("spot"),
+                                    horizon=result.get("horizon"),
                                 )
                             chart_button.set_visibility(False)
                         except Exception:
@@ -1589,9 +1605,10 @@ def filter_observation_metadata(catalogue, magnitude=None, size=None, constellat
     return result
 
 
-def evaluate_filtered_catalogue(catalogue, latitude, longitude, day, zone, min_altitude, min_duration):
+def evaluate_filtered_catalogue(catalogue, latitude, longitude, day, zone, min_altitude, min_duration,
+                                spots=None):
     rows = evaluate_catalogue(catalogue, latitude, longitude, day, zone,
-                              min_altitude=min_altitude, min_window_minutes=min_duration)
+                              min_altitude=min_altitude, min_window_minutes=min_duration, spots=spots)
     for row in rows:
         row["min_altitude"] = min_altitude
     return rows
@@ -1724,6 +1741,14 @@ def build_observation_planner(
                 label=label("site"),
             ).props("outlined dense").classes("w-full")
 
+            # Where the Dwarf is set down (Sites page): its horizon hides
+            # what is behind the trees and roofs. Not shown without spots.
+            spot_select = ui.select(
+                options={"all": t("catalog_spot_all")},
+                value="all",
+                label=t("catalog_spot"),
+            ).props("outlined dense").classes("w-full")
+
             night = ui.input(
                 label=label("date"),
             ).props("outlined dense type=date").classes("w-full")
@@ -1780,7 +1805,30 @@ def build_observation_planner(
             )
 
         ui.label(label("details")).classes("ads-smart-help")
-        ui.label(label("warning")).classes("ads-smart-help")
+        warning = ui.label(label("warning")).classes("ads-smart-help")
+
+        def chosen_spot():
+            """None: every spot of the site, "": without horizon."""
+            choice = spot_select.value or "all"
+            return {"all": None, "none": ""}.get(choice, choice[5:])
+
+        def show_warning():
+            used = spot_select.visible and chosen_spot() != ""
+            warning.set_text(label("warning_spot" if used else "warning"))
+
+        def fill_spots():
+            names = [name for name, _ in spots_of_site(site_select.value)]
+            spot_select.set_options({
+                "all": t("catalog_spot_all"),
+                "none": t("catalog_spot_none"),
+                **{f"spot:{name}": name for name in names},
+            }, value="all")
+            spot_select.set_visibility(bool(names))
+            show_warning()
+
+        fill_spots()
+        site_select.on_value_change(fill_spots)
+        spot_select.on_value_change(show_warning)
 
         ui.label({
             "en": "Reference images are illustrative. Your own capture may differ.",
@@ -1816,6 +1864,11 @@ def build_observation_planner(
                 "end": best["end"].isoformat(),
             }
 
+            if result.get("spot"):
+                params["spot"] = result["spot"]
+            elif spot_select.visible:
+                params["spot"] = ""
+
             if dwarf_uid:
                 params["dwarf_uid"] = dwarf_uid
 
@@ -1825,7 +1878,7 @@ def build_observation_planner(
 
         state = {"rows": [], "site": None, "day": None, "page": 0,
                  "generation": 0, "busy": False, "moon_cache": {}}
-        controls = (find_button, tonight_button, site_select, night, collection, category,
+        controls = (find_button, tonight_button, site_select, spot_select, night, collection, category,
                     search_input, visible_only, min_altitude, min_duration,
                     max_magnitude, min_size, constellation, moon_rank)
 
@@ -1945,6 +1998,7 @@ def build_observation_planner(
                 rows = await run.cpu_bound(
                     evaluate_filtered_catalogue, catalogue, float(site.latitude),
                     float(site.longitude), day, site.timezone, altitude_value, int(duration_value),
+                    chosen_spots(site.name, chosen_spot()),
                 )
                 if moon_rank.value:
                     assessed = await run.cpu_bound(assess_observation_rows, rows, float(site.latitude), float(site.longitude))

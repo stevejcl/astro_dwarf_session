@@ -452,6 +452,38 @@
     }
 }
 
+/* On a phone: the four instruments in one low row, so that the camera image
+   is higher on the screen */
+@container adspage (max-width: 600px) {
+    .ads-session .ads-session-instruments {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        align-items: stretch;
+    }
+
+    .ads-session .ads-session-instruments .ads-instrument-card {
+        justify-content: flex-start;
+        gap: 2px;
+        min-height: 0;
+        padding: 6px 2px;
+    }
+
+    .ads-session .ads-session-instruments .ads-instrument-icon {
+        font-size: 1.1rem;
+    }
+
+    .ads-session .ads-session-instruments .ads-instrument-value {
+        font-size: .95rem;
+        line-height: 1.2;
+    }
+
+    .ads-session .ads-session-instruments .ads-instrument-label {
+        font-size: .68rem;
+        line-height: 1.15;
+        overflow-wrap: break-word;
+    }
+}
+
 
 /* Shared camera preview structure */
 
@@ -1860,6 +1892,7 @@ body.body--dark .ads-optimal-status.is-unavailable {
     gap: 4px;
 }
 
+.ads-compact-spot,
 .ads-compact-impact {
     display: flex;
     align-items: center;
@@ -1870,6 +1903,7 @@ body.body--dark .ads-optimal-status.is-unavailable {
     line-height: 1.3;
 }
 
+.ads-compact-spot .q-icon,
 .ads-compact-impact .q-icon {
     flex-shrink: 0;
 }
@@ -2328,6 +2362,14 @@ body.body--dark .ads-astronomy-chart {
     stroke-dasharray: 5 4;
 }
 
+/* the trees and roofs of the chosen spot, under the target */
+.ads-chart-spot-horizon {
+    fill: var(--ads-chart-axis-color);
+    fill-opacity: .28;
+    stroke: var(--ads-chart-axis-color);
+    stroke-width: 1.5;
+}
+
 .ads-chart-axis {
     fill: var(--ads-chart-axis-color);
     font-size: 12px;
@@ -2401,6 +2443,10 @@ body.body--dark .ads-astronomy-chart {
 
 .ads-chart-swatch.is-minimum {
     background: var(--ads-chart-threshold-color);
+}
+
+.ads-chart-swatch.is-spot-horizon {
+    background: var(--ads-chart-axis-color);
 }
 
 .ads-chart-moon-control {

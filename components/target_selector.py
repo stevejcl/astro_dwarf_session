@@ -19,6 +19,7 @@ from components.astronomy_chart import (
 )
 from components.target_visibility import (
     resolve_observation_context,
+    spots_of_site,
     context_signature,
     calculate_target_visibility,
     choose_capture_window,
@@ -484,6 +485,10 @@ def navigation_context(
     if site:
         params["site"] = site
 
+        # present but empty: without the horizon of a spot
+        if query.get("spot") is not None:
+            params["spot"] = str(query["spot"])
+
     if location is not None:
         params["lat"] = location[0]
         params["lon"] = location[1]
@@ -628,6 +633,7 @@ def render_recalculated_visibility(
 
         ui.label(
             context["site"]
+            + (f" - {result['spot']}" if result.get("spot") else "")
             + " | "
             + context["date"].strftime("%d/%m/%Y")
         ).classes("ads-recalc-caption")
@@ -770,6 +776,8 @@ def render_recalculated_visibility(
                 optimal=optimal,
                 timezone_name=context["timezone"],
                 language=language,
+                spot=result.get("spot"),
+                horizon=result.get("horizon"),
             )
 
 
@@ -1343,7 +1351,7 @@ def build_target_selector(
             effective = dict(query)
             if current_page == "mosaic":
                 # Use current browser settings, not the original URL's site.
-                for field in ("site", "lat", "lon", "date"):
+                for field in ("site", "lat", "lon", "date", "spot"):
                     effective.pop(field, None)
                 try:
                     live = await ui.run_javascript("""
@@ -1497,6 +1505,7 @@ def build_target_selector(
                             return {
                                 dwarf: read('dwarfSelect'),
                                 site: read('siteSelect'),
+                                spot: read('spotSelect'),
                                 lat: read('lat'),
                                 lon: read('lon'),
                                 ra: read('centerRa'),
@@ -1592,6 +1601,8 @@ def build_target_selector(
                     )
                     and str(query.get("site") or "")
                         == str(live.get("site") or "")
+                    and str(query.get("spot") or "")
+                        == str(live.get("spot") or "")
                     and same_instant(
                         query.get("start"),
                         live.get("start"),
@@ -1602,7 +1613,7 @@ def build_target_selector(
                     )
                 )
 
-                for field in ("site", "lat", "lon"):
+                for field in ("site", "lat", "lon", "spot"):
                     effective_query.pop(field, None)
 
                 if live_location is not None:
@@ -1612,6 +1623,11 @@ def build_target_selector(
 
                     if live.get("site"):
                         effective_query["site"] = live["site"]
+
+                        if spots_of_site(live["site"]):
+                            effective_query["spot"] = str(
+                                live.get("spot") or ""
+                            )
 
                 # Keep the imported observation-night date.
                 # A start after midnight may belong to the
@@ -1733,6 +1749,10 @@ def build_target_selector(
                         return
 
                     params.update(new_window)
+
+                    # the window is the one of this spot
+                    if result.get("spot"):
+                        params["spot"] = result["spot"]
 
                 else:
 

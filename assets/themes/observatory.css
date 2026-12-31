@@ -204,12 +204,12 @@ body.body--dark .ads-device-card {
 
 @media (max-width: 600px) {
   .ads-banner {
-    min-height: 96px;
+    min-height: 52px;
   }
 
   .ads-banner-brand {
-    padding: 16px;
-    font-size: clamp(1.5rem, 6vw, 2rem);
+    padding: 8px 16px;
+    font-size: 1.35rem;
   }
 
   .ads-device-card {

@@ -16,6 +16,32 @@ from components.astronomy_visibility import (
 from components.astronomy_moon import assess_window
 
 from site_registry import list_site_entries
+from spot_registry import list_spot_entries
+
+
+def spots_of_site(site_name):
+    """(name, horizon) of the places saved for this site."""
+
+    return [
+        (entry.name, entry.horizon)
+        for entry in list_spot_entries(site_name)
+        if len(entry.horizon) == 360
+    ]
+
+
+def chosen_spots(site_name, spot):
+    """The spots to evaluate: all of them when nothing was chosen (None) or
+    the spot no longer exists, none for "" (without horizon)."""
+
+    spots = spots_of_site(site_name)
+
+    if spot is None:
+        return spots
+
+    if not spot:
+        return []
+
+    return [item for item in spots if item[0] == spot] or spots
 
 
 def resolve_observation_context(query):
@@ -98,6 +124,7 @@ def resolve_observation_context(query):
         "longitude": longitude,
         "date": observing_date,
         "timezone": timezone_name,
+        "spots": chosen_spots(site_name, query.get("spot")),
     }
 
 
@@ -112,6 +139,10 @@ def context_signature(context):
         context["longitude"],
         context["date"].isoformat(),
         context["timezone"],
+        tuple(
+            (name, tuple(horizon))
+            for name, horizon in context["spots"]
+        ),
     )
 
 
@@ -154,6 +185,7 @@ def calculate_target_visibility(
         context["longitude"],
         context["date"],
         context["timezone"],
+        spots=context["spots"],
     )
 
     row = rows[0]
@@ -167,6 +199,8 @@ def calculate_target_visibility(
         "moon_available": False,
         "moon_impact": None,
         "peak_altitude": row.get("peak_altitude"),
+        "spot": row["spot"],
+        "horizon": row["horizon"],
     }
 
     if not full:

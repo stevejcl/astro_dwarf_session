@@ -1220,6 +1220,8 @@ async function loadSites() {
       document.getElementById('geoStatus').textContent =
         tr('site_in_use', { name: requestedSite });
 
+      // the spot chosen in "Plan Target" comes with its site ("" = no horizon)
+      fillSpots(requestedSite, mpQuery.get('spot'));
       drawSkyChart();
       updateTwilightTimes();
     }
@@ -1235,12 +1237,12 @@ const SPOT_KEY = 'mosaic_planner_spot';
 function rememberedSpots() {
   try { return JSON.parse(localStorage.getItem(SPOT_KEY)) || {}; } catch (e) { return {}; }
 }
-function fillSpots(siteName) {
+function fillSpots(siteName, spotName) {
   const select = document.getElementById('spotSelect');
   const spots = siteSpots[siteName] || [];
   select.replaceChildren(new Option(tr('spot_none'), ''), ...spots.map(spot => new Option(spot.name, spot.name)));
   select.disabled = !spots.length;
-  const wanted = rememberedSpots()[siteName];
+  const wanted = spotName ?? rememberedSpots()[siteName];
   select.value = spots.some(spot => spot.name === wanted) ? wanted : '';
   applySpot();
 }

@@ -94,6 +94,12 @@ if (Path("assets") / "themes").is_dir():
 else:
     print("Warning: assets/themes/ not found - the themes will be unavailable in the built exe.")
 
+# Pictures of the targets (observation planner, components/target_thumbnails.py)
+if (Path("assets") / "targets").is_dir():
+    extra_data.append(f"{Path('assets') / 'targets'}{sep}{Path('assets') / 'targets'}")
+else:
+    print("Warning: assets/targets/ not found - the planner will show no target picture in the built exe.")
+
 # js/ is mounted by app.mount("/js") from _bundled_path("") / "js"
 # (app.js, dwarf-scheduler.js, renderMosaic_dwarf.js, ...)
 if Path("js").is_dir():

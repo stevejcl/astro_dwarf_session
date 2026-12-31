@@ -1,8 +1,13 @@
 # Changelog
 
-## [3.2.13] - Unreleased
+## [3.3.0] - Unreleased
 
   ### Add
+    From SilkyThrower (test version)
+    Observatory theme extended: banner picture, telemetry icons, new layout of the dashboard, the Dwarf page and the camera settings, one navigation bar on the planning pages.
+    "Plan Target": what can be photographed tonight from a site (visibility window, Moon, altitude chart, full DSO catalog), then a program, a native schedule or a mosaic for the chosen target.
+    The application in Dutch. A Windows launcher for the source version (launcher/).
+
     Themes, and the Dwarf page reordered
     A theme is a CSS file in assets/themes/ (colours and decoration) on top of assets/themes/base.css (the structure): "Minimal" (the look of the app as it was, the default)
     and "Observatory" (each feature with its title - kicker, heading, icon - and each section a framed panel). The palette button of the dashboard chooses one (kept per browser,

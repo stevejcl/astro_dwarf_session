@@ -19,9 +19,6 @@
     On a wide window the Dwarf page has two columns: the live view with the actions right under it on the left, the camera settings then the positioning on the right. The action buttons take as many columns as their panel allows, so their labels are no longer cut off.
     The other pages (Programs, Explorer, Settings, Pairing, Manual connection, Sites, Logs, Watch) get the same banner, the kicker above their title and, in Observatory, framed cards and tabs.
 
-  ### BugFix
-    Dwarf page: after a lost connection, the "Reconnect" button did nothing. It closes the dead connection and connects again.
-
 ## [3.2.12] - 2026-12-30
 
   ### Add
@@ -43,6 +40,8 @@
     A "%" in the Wi-Fi or Bluetooth password (or the Wi-Fi name) is accepted: adding the Dwarf, or saving its settings, failed. Needs the updated dwarf_python_api: update the library with requirements-local.txt.
 
     On a phone in portrait, the exposure could not be seen in the camera settings and in the program editor: the fields now go to the next line when the screen is too narrow.
+
+    Dwarf page: after a lost connection, the "Reconnect" button did nothing. It closes the dead connection and connects again.
 
 ## [3.2.11] - 2026-12-14
 

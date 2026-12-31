@@ -1,4 +1,4 @@
-"""The Wide mosaic planner inside the Dwarfium Lite page shell."""
+"""The Milky Way mosaic planner (Wide camera) inside the Dwarfium Lite page shell."""
 from __future__ import annotations
 
 import json
@@ -13,7 +13,6 @@ from nicegui import ui
 from components.i18n import AVAILABLE_LANGUAGES, get_language, set_language, t, use_language
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
-from components.target_selector import build_target_selector
 
 from components.observatory_shell import observatory_header
 
@@ -58,19 +57,6 @@ def register_mosaic_planner() -> None:
                 dwarf_uid=dwarf_uid,
                 page_url=page_url,
             )
-
-            with ui.expansion(
-                t("mosaic_title"),
-                icon="search",
-                value=False,
-            ).classes("ads-target-selector-expansion w-full"):
-                build_target_selector(
-                    dwarf_uid=dwarf_uid,
-                    current_page="mosaic",
-                    query=dict(
-                        context.client.request.query_params
-                    ),
-                )
 
             template = ASSET.read_text(encoding="utf-8")
             style, rest = template.split("</style>", 1)

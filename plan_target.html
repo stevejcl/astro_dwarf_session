@@ -98,6 +98,14 @@
         <select id="filter"></select></div>
     </div>
     <label class="check" id="af-box"><input type="checkbox" id="autofocus" checked> <span data-i="autofocus"></span></label>
+    <div id="mosaic-box">
+      <label class="check"><input type="checkbox" id="mosaic"> <span data-i="mosaic"></span></label>
+      <div class="row" id="mosaic-fields">
+        <div><label data-i="mosaic_x"></label><select id="framingX"></select></div>
+        <div><label data-i="mosaic_y"></label><select id="framingY"></select></div>
+      </div>
+      <div class="sub" id="mosaic-info"></div>
+    </div>
   </div>
 
 
@@ -176,6 +184,14 @@
 const LANG = ["en", "fr", "nl"].includes(window.PT_LANG) ? window.PT_LANG : "en";
 const TXT = {
   en: {
+    mosaic: "Tele mosaic",
+    mosaic_x: "Width",
+    mosaic_y: "Height",
+    mosaic_info: "Field {w}° × {h}°: {p} panels, {n} images per panel.",
+    mosaic_one: "Width and height are 1×: a single image, no mosaic.",
+    mosaic_small: "This target ({s}′) fits in one image: a mosaic is not needed.",
+    mosaic_big: "This target ({s}′) is larger than the largest Tele mosaic: its edges will be cut.",
+    mosaic_only: "The Tele mosaic is available when sending a program with the Tele camera.",
     dwarf: 'Dwarf', send_as: 'Send as', slot: 'Time slot', slots: 'Targets tonight', capture: 'Capture',
     mode_program: 'Program (Astro Dwarf Session)', mode_program_hint: 'Saved on the Programs page, run by this app when the Dwarf is armed.',
     mode_schedule: 'Native schedule (on the Dwarf)', mode_schedule_hint: 'Sent to the Dwarf, which runs it on its own (Tele camera).',
@@ -196,6 +212,14 @@ const TXT = {
     sched_ok: 'Schedule sent to the Dwarf.', rejected: 'The Dwarf rejected the schedule: {r}', failed: 'Failed: {r}',
   },
   fr: {
+    mosaic: "Mosaïque Télé",
+    mosaic_x: "Largeur",
+    mosaic_y: "Hauteur",
+    mosaic_info: "Champ {w}° × {h}° : {p} panneaux, {n} images par panneau.",
+    mosaic_one: "Largeur et hauteur sont à 1× : une seule image, pas de mosaïque.",
+    mosaic_small: "Cette cible ({s}′) tient dans une seule image : la mosaïque n’est pas nécessaire.",
+    mosaic_big: "Cette cible ({s}′) dépasse la plus grande mosaïque Télé : ses bords seront coupés.",
+    mosaic_only: "La mosaïque Télé est possible pour un programme avec la caméra Tele.",
     dwarf: 'Dwarf', send_as: 'Envoyer comme', slot: 'Créneau', slots: 'Cibles de la nuit', capture: 'Prise de vue',
     mode_program: 'Programme (Astro Dwarf Session)', mode_program_hint: 'Enregistré dans la page Programmes, lancé par cette application quand le Dwarf est armé.',
     mode_schedule: 'Planning natif (sur le Dwarf)', mode_schedule_hint: 'Envoyé au Dwarf, qui l’exécute seul (caméra Tele).',
@@ -216,6 +240,14 @@ const TXT = {
     sched_ok: 'Planning envoyé au Dwarf.', rejected: 'Le Dwarf a refusé le planning : {r}', failed: 'Échec : {r}',
   },
   nl: {
+    mosaic: "Tele-mozaïek",
+    mosaic_x: "Breedte",
+    mosaic_y: "Hoogte",
+    mosaic_info: "Beeldveld {w}° × {h}°: {p} panelen, {n} opnamen per paneel.",
+    mosaic_one: "Breedte en hoogte zijn 1×: één beeld, geen mozaïek.",
+    mosaic_small: "Dit object ({s}′) past in één beeld: een mozaïek is niet nodig.",
+    mosaic_big: "Dit object ({s}′) is groter dan het grootste Tele-mozaïek: de randen vallen weg.",
+    mosaic_only: "Het Tele-mozaïek is beschikbaar voor een programma met de Tele-camera.",
   "dwarf": "DWARF",
   "send_as": "Versturen als",
   "slot": "Tijdslot",
@@ -414,12 +446,68 @@ function updateMode() {
   $('cam-box').classList.toggle('hidden', sched); $('af-box').classList.toggle('hidden', sched);
   $('filter-box').classList.toggle('hidden', !usesFilter());
   if (MULTI) renderTargets();   // rows show the filter only when it applies
+  updateMosaic();
 }
 // The defaults changed: the targets that follow them show the new values
 ['exposure', 'gain', 'filter'].forEach(id => $(id).addEventListener('change', () => { if (MULTI) renderTargets(); }));
 if (MULTI) $('capture-title').textContent = TXT.capture_defaults;
 document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', updateMode));
 $('camera').addEventListener('change', updateMode);
+
+// ── Tele mosaic ───────────────────────────────────────────────────────────
+// The Dwarf's own mosaic (one target, program, Tele): the final image is 1 to
+// 1.8 x one Tele image on each axis, so 2 panels when one axis is above 1 and
+// 4 when both are. Not the Milky Way mosaic (/mosaic-planner, Wide camera).
+const TELE_FOV = { 'Dwarf II': [3.19, 1.79], 'Dwarf 3': [2.93, 1.65], 'Dwarf Mini': [2.13, 1.20] };
+const FRAMINGS = [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8];
+const teleFov = () => { const d = devices.find(x => x.dwarfUid === $('dwarf').value); return TELE_FOV[d && d.model] || null; };
+const targetSize = () => { const m = window.PT_ADS_TARGET; return !MULTI && m && m.size > 0 ? m.size : null; };   // arcmin, major axis
+const mosaicAllowed = () => !MULTI && mode() === 'program' && $('camera').value === 'tele';
+let framingTouched = false;
+['framingX', 'framingY'].forEach(id => {
+  fillSelect($(id), FRAMINGS.map(v => [Math.round(v * 100), v.toFixed(1) + '×']), 180);
+  $(id).addEventListener('change', () => { framingTouched = true; updateMosaic(); });
+});
+function mosaicOf(x) {
+  const fx = +$('framingX').value, fy = +$('framingY').value, panels = (fx > 100 ? 2 : 1) * (fy > 100 ? 2 : 1);
+  if (!mosaicAllowed() || !$('mosaic').checked || panels < 2) return null;
+  // the panels share the slot, less the moves (1 min each) and the autofocus
+  const seconds = (x.slotEnd - x.slotStart) / 1000 - 60 * panels - ($('autofocus').checked ? 90 : 0);
+  return { panels, count: Math.min(249, Math.max(1, Math.floor(seconds / parseFloat(capOf(x).exp) / panels))),
+    setup: { doMosaic: true, framingX: fx, framingY: fy } };
+}
+function updateMosaic() {
+  $('mosaic-box').classList.toggle('hidden', MULTI);
+  if (MULTI || !TARGETS.length) return;
+  const allowed = mosaicAllowed(), on = allowed && $('mosaic').checked, fov = teleFov(), size = targetSize();
+  $('mosaic').disabled = !allowed;
+  $('mosaic-fields').classList.toggle('hidden', !on);
+  // the size of the target with 10 % around it; both axes, its angle is unknown
+  const needed = fov && size ? fov.map(v => size / 60 * 1.1 / v) : null;
+  const small = needed && needed.every(v => v <= 1);
+  if (!framingTouched) ['framingX', 'framingY'].forEach((id, i) => {
+    $(id).value = needed && !small ? Math.min(180, Math.max(100, Math.ceil(needed[i] * 10) * 10)) : 180;
+  });
+  const lines = [];
+  if (!allowed) lines.push(TXT.mosaic_only);
+  else if (on) {
+    const m = mosaicOf(TARGETS[0]);
+    if (!m) lines.push(TXT.mosaic_one);
+    else {
+      const field = i => (fov[i] * +$(['framingX', 'framingY'][i]).value / 100).toFixed(1);
+      lines.push(fill(TXT.mosaic_info, { w: fov ? field(0) : '?', h: fov ? field(1) : '?', p: m.panels, n: m.count }));
+    }
+    if (small) lines.push(fill(TXT.mosaic_small, { s: Math.round(size) }));
+    else if (needed && needed.some(v => v > 1.1 * 1.8)) lines.push(fill(TXT.mosaic_big, { s: Math.round(size) }));
+  }
+  $('mosaic-info').textContent = lines.join(' ');
+}
+if (q.get('mosaic') === '1' && !MULTI) {
+  document.querySelector('input[name=mode][value=program]').checked = true;
+  $('camera').value = 'tele'; $('mosaic').checked = true;
+}
+['mosaic', 'autofocus', 'exposure', 'targets'].forEach(id => $(id).addEventListener('change', updateMosaic));
+
 sequence();
 updateMode();
 renderTargets();
@@ -485,6 +573,8 @@ $('send').addEventListener('click', async () => {
           date: start.getFullYear() + '-' + pad(start.getMonth() + 1) + '-' + pad(start.getDate()),
           time: hhmm(start) + ':00', startEpochMs: start.getTime(), endTime: hhmm(end), endEpochMs: end.getTime(),
           autofocus: $('autofocus').checked };
+        const mosaic = mosaicOf(x);
+        if (mosaic) body.setup_camera = Object.assign({ mosaic_count: mosaic.count }, mosaic.setup);
         if (camera === 'tele' && c.filter in IRCUT) body.ircut = String(IRCUT[c.filter]);
         try {
           const res = await fetch('/api/program', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

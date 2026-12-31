@@ -19,7 +19,6 @@ from components.astronomy_chart import (
 )
 from components.target_visibility import (
     resolve_observation_context,
-    spots_of_site,
     context_signature,
     calculate_target_visibility,
     choose_capture_window,
@@ -136,9 +135,9 @@ LABELS = {
         "ra": "Right ascension (hours)",
         "dec": "Declination (degrees)",
         "regular": "Plan a regular capture",
-        "mosaic": "Plan a mosaic",
+        "mosaic": "Plan a Tele mosaic",
         "regular_hint": "Photograph one astronomical object.",
-        "mosaic_hint": "Photograph a larger area using several images.",
+        "mosaic_hint": "A target larger than one image: 2 or 4 Tele panels.",
         "invalid": "Please select a target or enter valid coordinates.",
         "range": "RA: 0 to less than 24 hours. Dec: -90 to +90 degrees.",
         "notice": "Visibility depends on your location and observation time.",
@@ -155,9 +154,9 @@ LABELS = {
         "ra": "Rechte klimming (uren)",
         "dec": "Declinatie (graden)",
         "regular": "Gewone opname plannen",
-        "mosaic": "Mozaïek plannen",
+        "mosaic": "Tele-mozaïek plannen",
         "regular_hint": "Fotografeer een astronomisch object.",
-        "mosaic_hint": "Fotografeer een groter gebied in meerdere delen.",
+        "mosaic_hint": "Een object groter dan één beeld: 2 of 4 Tele-panelen.",
         "invalid": "Selecteer een object of voer geldige coördinaten in.",
         "range": "RA: 0 tot minder dan 24 uur. Dec: -90 tot +90 graden.",
         "notice": "Zichtbaarheid hangt af van je locatie en het tijdstip.",
@@ -174,9 +173,9 @@ LABELS = {
         "ra": "Ascension droite (heures)",
         "dec": "Déclinaison (degrés)",
         "regular": "Planifier une capture",
-        "mosaic": "Planifier une mosaïque",
+        "mosaic": "Planifier une mosaïque Télé",
         "regular_hint": "Photographier un objet astronomique.",
-        "mosaic_hint": "Photographier une grande zone en plusieurs images.",
+        "mosaic_hint": "Une cible plus grande qu'une image : 2 ou 4 panneaux Télé.",
         "invalid": "Choisissez un objet ou des coordonnées valides.",
         "range": "RA : 0 à moins de 24 h. Dec : -90 à +90 degrés.",
         "notice": "La visibilité dépend du lieu et de l'heure.",
@@ -185,6 +184,12 @@ LABELS = {
         "empty": "Choisissez un objet ci-dessus pour commencer.",
     },
 }
+
+
+# A target's mosaic is the Dwarf's own one (Tele, up to 2 x 2 panels), set in
+# the capture form. /mosaic-planner is another thing: the Milky Way with the
+# Wide camera, about 44 x 25 degrees per tile.
+TARGET_MOSAIC_ROUTE = "/plan-target?mosaic=1"
 
 
 def target_text(key: str) -> str:
@@ -821,7 +826,6 @@ def shared_choice_key(entry):
 def build_target_selector(
     *,
     dwarf_uid: str = "",
-    current_page: str = "target",
     query: Mapping | None = None,
 ) -> None:
 
@@ -1346,37 +1350,8 @@ def build_target_selector(
         async def browse_full_catalogue():
             from components.target_planner import open_catalog_dialog
             from zoneinfo import ZoneInfo
-            from datetime import timedelta
 
             effective = dict(query)
-            if current_page == "mosaic":
-                # Use current browser settings, not the original URL's site.
-                for field in ("site", "lat", "lon", "date", "spot"):
-                    effective.pop(field, None)
-                try:
-                    live = await ui.run_javascript("""
-                        (() => {
-                            const read = id => document.getElementById(id)?.value ?? '';
-                            const start = new Date(read('mpObservationDate') + 'T' + read('startTime'));
-                            return {site: read('siteSelect'), lat: read('lat'), lon: read('lon'),
-                                    date: read('mpObservationDate'),
-                                    start: Number.isFinite(start.getTime()) ? start.toISOString() : ''};
-                        })()
-                    """, timeout=5.0)
-                    if isinstance(live, dict):
-                        effective.update({k: live.get(k) for k in ("site", "lat", "lon", "date")})
-                        context = resolve_observation_context(effective)
-                        if context and live.get("start"):
-                            start = datetime.fromisoformat(live["start"].replace("Z", "+00:00"))
-                            local = start.astimezone(ZoneInfo(context["timezone"]))
-                            day = local.date() - timedelta(days=1) if local.hour < 12 else local.date()
-                            effective["date"] = day.isoformat()
-                except Exception:
-                    # No location filter is preferable to a stale site/date.
-                    for field in ("site", "lat", "lon", "date"):
-                        effective.pop(field, None)
-                    logging.getLogger(__name__).exception("ADS: could not read current mosaic context")
-
             context = resolve_observation_context(effective)
             location = (context["latitude"], context["longitude"]) if context else None
             zone = ZoneInfo(context["timezone"]) if context else None
@@ -1479,209 +1454,6 @@ def build_target_selector(
             )
 
             preserve_window = unchanged
-
-            # Read the current Mosaic Planner controls.
-            # A changed location or centre invalidates the
-            # original visibility recommendation.
-
-            if current_page == "mosaic":
-
-                try:
-
-                    live = await ui.run_javascript("""
-                        (() => {
-                            const read = id =>
-                                document.getElementById(id)?.value ?? '';
-
-                            const browserDate = new Date(
-                                read('mpObservationDate')
-                                + 'T' + read('startTime')
-                            );
-
-                            const finish = new Date(
-                                read('mpFinish')
-                            );
-
-                            return {
-                                dwarf: read('dwarfSelect'),
-                                site: read('siteSelect'),
-                                spot: read('spotSelect'),
-                                lat: read('lat'),
-                                lon: read('lon'),
-                                ra: read('centerRa'),
-                                dec: read('centerDec'),
-                                date: read('mpObservationDate'),
-                                start: Number.isFinite(
-                                    browserDate.getTime()
-                                ) ? browserDate.toISOString() : '',
-                                end: Number.isFinite(
-                                    finish.getTime()
-                                ) ? finish.toISOString() : '',
-                            };
-                        })()
-                    """, timeout=5.0)
-
-                except Exception:
-
-                    ui.notify(
-                        sync("device_error"),
-                        type="warning",
-                    )
-
-                    return
-
-                if not isinstance(live, dict):
-
-                    ui.notify(
-                        sync("device_error"),
-                        type="warning",
-                    )
-
-                    return
-
-                effective_dwarf = str(
-                    live.get("dwarf") or ""
-                )
-
-                original_location = valid_location(
-                    query.get("lat"),
-                    query.get("lon"),
-                )
-
-                live_location = valid_location(
-                    live.get("lat"),
-                    live.get("lon"),
-                )
-
-                original_center = (
-                    (loaded["ra"], loaded["dec"])
-                    if loaded else None
-                )
-
-                live_center = valid_coordinates(
-                    live.get("ra"),
-                    live.get("dec"),
-                )
-
-                def same_instant(first, second):
-
-                    if not first or not second:
-                        return False
-
-                    try:
-
-                        a = datetime.fromisoformat(
-                            str(first).replace("Z", "+00:00")
-                        )
-
-                        b = datetime.fromisoformat(
-                            str(second).replace("Z", "+00:00")
-                        )
-
-                        return (
-                            a.tzinfo is not None
-                            and b.tzinfo is not None
-                            and a == b
-                        )
-
-                    except (TypeError, ValueError):
-                        return False
-
-                preserve_window = (
-                    preserve_window
-                    and original_location is not None
-                    and live_location is not None
-                    and coordinates_match(
-                        original_location,
-                        live_location,
-                    )
-                    and coordinates_match(
-                        original_center,
-                        live_center,
-                    )
-                    and str(query.get("site") or "")
-                        == str(live.get("site") or "")
-                    and str(query.get("spot") or "")
-                        == str(live.get("spot") or "")
-                    and same_instant(
-                        query.get("start"),
-                        live.get("start"),
-                    )
-                    and same_instant(
-                        query.get("end"),
-                        live.get("end"),
-                    )
-                )
-
-                for field in ("site", "lat", "lon", "spot"):
-                    effective_query.pop(field, None)
-
-                if live_location is not None:
-
-                    effective_query["lat"] = live_location[0]
-                    effective_query["lon"] = live_location[1]
-
-                    if live.get("site"):
-                        effective_query["site"] = live["site"]
-
-                        if spots_of_site(live["site"]):
-                            effective_query["spot"] = str(
-                                live.get("spot") or ""
-                            )
-
-                # Keep the imported observation-night date.
-                # A start after midnight may belong to the
-                # preceding evening's observation night.
-
-                # If the start instant was edited, derive
-                # the observation-night date in the saved
-                # site's timezone.
-
-                if (
-                    not effective_query.get("date")
-                    or not same_instant(
-                        query.get("start"),
-                        live.get("start"),
-                    )
-                ):
-
-                    effective_query["date"] = live.get("date")
-
-                    try:
-
-                        from zoneinfo import ZoneInfo
-                        from datetime import timedelta
-
-                        live_context = resolve_observation_context(
-                            effective_query
-                        )
-
-                        if live_context and live.get("start"):
-
-                            local_start = datetime.fromisoformat(
-                                live["start"].replace(
-                                    "Z", "+00:00"
-                                )
-                            ).astimezone(
-                                ZoneInfo(
-                                    live_context["timezone"]
-                                )
-                            )
-
-                            observation_day = local_start.date()
-
-                            if local_start.hour < 12:
-
-                                observation_day -= timedelta(
-                                    days=1
-                                )
-
-                            effective_query["date"] = (
-                                observation_day.isoformat()
-                            )
-
-                    except (TypeError, ValueError, KeyError):
-                        pass
 
             params = navigation_context(
                 effective_query,
@@ -1791,7 +1563,7 @@ def build_target_selector(
                 )
 
             ui.navigate.to(
-                route + "?" + urlencode(params)
+                route + ("&" if "?" in route else "?") + urlencode(params)
             )
 
         with ui.element("div").classes(
@@ -1820,7 +1592,7 @@ def build_target_selector(
             with ui.column().classes("w-full gap-1"):
 
                 async def open_mosaic():
-                    await open_planner("/mosaic-planner")
+                    await open_planner(TARGET_MOSAIC_ROUTE)
 
                 ui.button(
                     label("mosaic"),

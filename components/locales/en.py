@@ -206,7 +206,7 @@ TRANSLATIONS: dict[str, str] = {
     "prog_telescopius_bad_format":  "Unrecognized CSV format - expected a Telescopius target list or Mosaic plan export.",
     "prog_telescopius_empty":       "No usable rows found in this CSV.",
     "prog_telescopius_generated":   "{count} program(s) generated ({format} format) and added to the queue.",
-    "prog_mosaic":                  "Mosaic",
+    "prog_mosaic":                  "Tele mosaic",
     "mosaic_planner_link":          "Milky Way mosaic planner",
     "program_page_link":            "Programs (local + native schedule)",
     "catalog_page_link":            "JD Catalog: plan the night and program several targets, shared between the Dwarfs (opens in a new tab)",
@@ -835,7 +835,7 @@ TRANSLATIONS: dict[str, str] = {
 
 # BEGIN Dwarfium Lite mosaic planner translations
 TRANSLATIONS.update({
-    "mosaic_title": "Milky Way Mosaic Planner",
+    "mosaic_title": "Milky Way Mosaic Planner (Wide)",
     "mosaic_intro": "Plan a Wide-camera mosaic and send the schedulable tiles to Programs.",
     "mosaic_device": "Target Dwarf",
     "mosaic_refresh": "Refresh list",

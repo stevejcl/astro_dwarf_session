@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 from nicegui import ui, run
 
 from components.i18n import get_language, t
-from components.target_selector import TARGETS
+from components.target_selector import TARGETS, TARGET_MOSAIC_ROUTE
 from components.astronomy_catalogue import (
     load_ads_catalogue, normalize_id, search_catalogue,
 )
@@ -53,7 +53,6 @@ LABELS = {
         "details": "Times are shown in the observation site's timezone.",
         "warning": "Clouds, artificial light pollution, filters and obstacles are not included. Moonlight impact is an estimate.",
         "warning_spot": "The horizon of the spot is taken into account. Clouds, artificial light pollution and filters are not. Moonlight impact is an estimate.",
-        "mosaic_hint": "The mosaic planner calculates its own tile schedule.",
         "summary": "Recommended objects",
         "none": "No qualifying window for the selected night.",
     },
@@ -79,7 +78,6 @@ LABELS = {
         "details": "Alle tijden staan in de tijdzone van de observatielocatie.",
         "warning": "Bewolking, kunstmatige lichtvervuiling, filters en obstakels worden niet meegenomen. De invloed van maanlicht is een schatting.",
         "warning_spot": "De horizon van de plek wordt meegenomen. Bewolking, kunstmatige lichtvervuiling en filters niet. De invloed van maanlicht is een schatting.",
-        "mosaic_hint": "De mozaïekplanner berekent zelf de planning per opname.",
         "summary": "Aanbevolen objecten",
         "none": "Geen geschikt tijdslot voor de gekozen nacht.",
     },
@@ -105,7 +103,6 @@ LABELS = {
         "details": "Les heures utilisent le fuseau du site.",
         "warning": "Nuages, pollution lumineuse artificielle, filtres et obstacles ne sont pas inclus. Influence lunaire estimée.",
         "warning_spot": "L'horizon du spot est pris en compte. Nuages, pollution lumineuse artificielle et filtres ne sont pas inclus. Influence lunaire estimée.",
-        "mosaic_hint": "Le planificateur de mosaïque calcule ses propres créneaux.",
         "summary": "Objets recommandés",
         "none": "Aucun créneau adapté pour cette nuit.",
     },
@@ -800,7 +797,7 @@ def render_optimal_window(
                     icon="grid_view",
                     on_click=lambda:
                         navigate(
-                            "/mosaic-planner",
+                            TARGET_MOSAIC_ROUTE,
                             optimized_result,
                         ),
                 ).props(
@@ -824,7 +821,7 @@ COMPACT_LABELS = {
         "full_choice": "Full window",
         "optimal_choice": "Optimal window",
         "regular": "Regular capture",
-        "mosaic": "Mosaic",
+        "mosaic": "Tele mosaic",
         "altitude": "Maximum object altitude",
         "reference": "Reference image",
         "credits": "Image credits",
@@ -842,7 +839,7 @@ COMPACT_LABELS = {
         "full_choice": "Volledig tijdslot",
         "optimal_choice": "Optimaal tijdslot",
         "regular": "Gewone opname",
-        "mosaic": "Mozaïek",
+        "mosaic": "Tele-mozaïek",
         "altitude": "Maximale objecthoogte",
         "reference": "Referentiebeeld",
         "credits": "Bronvermelding afbeelding",
@@ -860,7 +857,7 @@ COMPACT_LABELS = {
         "full_choice": "Créneau complet",
         "optimal_choice": "Créneau optimal",
         "regular": "Capture normale",
-        "mosaic": "Mosaïque",
+        "mosaic": "Mosaïque Télé",
         "altitude": "Altitude maximale de l'objet",
         "reference": "Image de référence",
         "credits": "Crédits de l'image",
@@ -1467,7 +1464,7 @@ def render_compact_object(
                     icon="grid_view",
                     on_click=lambda:
                         navigate(
-                            "/mosaic-planner",
+                            TARGET_MOSAIC_ROUTE,
                             selected_result(),
                         ),
                 ).props(
@@ -1873,7 +1870,7 @@ def build_observation_planner(
                 params["dwarf_uid"] = dwarf_uid
 
             ui.navigate.to(
-                route + "?" + urlencode(params)
+                route + ("&" if "?" in route else "?") + urlencode(params)
             )
 
         state = {"rows": [], "site": None, "day": None, "page": 0,

@@ -186,7 +186,7 @@ TRANSLATIONS: dict[str, str] = {
     'prog_telescopius_bad_format': 'Onbekend CSV-formaat — een Telescopius-objectlijst of export van een mozaïekplanning werd verwacht.',
     'prog_telescopius_empty': 'Geen bruikbare rijen gevonden in dit CSV-bestand.',
     'prog_telescopius_generated': "{count} programma('s) aangemaakt (formaat {format}) en toegevoegd aan de wachtrij.",
-    'prog_mosaic': 'Mozaïek',
+    'prog_mosaic': 'Tele-mozaïek',
     'mosaic_planner_link': 'Melkwegmozaïekplanner',
     'program_page_link': 'Programma’s (lokale planning en apparaatplanning)',
     'prog_framing_x': 'Beeldveld X (1.0-1.8x)',
@@ -682,7 +682,7 @@ TRANSLATIONS: dict[str, str] = {
 }
 
 # Additional planner and theme translations
-TRANSLATIONS.update({'mosaic_title': 'Melkwegmozaïekplanner',
+TRANSLATIONS.update({'mosaic_title': 'Melkwegmozaïekplanner (Wide)',
  'mosaic_intro': 'Plan een mozaïek met de Wide-camera en stuur de planbare tegels naar Programma’s.',
  'mosaic_device': 'Doel-DWARF',
  'mosaic_refresh': 'Lijst vernieuwen',

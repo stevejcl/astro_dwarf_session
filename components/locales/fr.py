@@ -206,15 +206,15 @@ TRANSLATIONS: dict[str, str] = {
     "prog_telescopius_bad_format":  "Format CSV non reconnu - liste de cibles Telescopius ou plan Mosaic attendu.",
     "prog_telescopius_empty":       "Aucune ligne exploitable dans ce CSV.",
     "prog_telescopius_generated":   "{count} programme(s) g\u00e9n\u00e9r\u00e9(s) (format {format}) et ajout\u00e9s \u00e0 la file.",
-    "prog_mosaic":                  "Mosaic",
+    "prog_mosaic":                  "Mosaïque Télé",
     "mosaic_planner_link":          "Planificateur mosa\u00efque Voie Lact\u00e9e",
     "program_page_link":            "Programmation (local + planning natif)",
     "catalog_page_link":            "JD Catalog\u00a0: pr\u00e9parer la nuit et programmer plusieurs cibles, r\u00e9parties entre les Dwarfs (nouvel onglet)",
     "prog_framing_x":               "Cadrage X (1.0-1.8x)",
     "prog_framing_y":               "Cadrage Y (1.0-1.8x)",
     "prog_mosaic_count":            "Sous-images par panneau (1-249)",
-    "prog_mosaic_ineffective":      "Remarque : Cadrage X et Y valent tous les deux 1.0x, donc enregistr\u00e9 comme une session normale (sans Mosaic).",
-    "prog_mosaic_needs_goto":       "Mosaic n\u00e9cessite une Cible Manuelle (DSO) - une cible du Syst\u00e8me solaire ne suffit pas, et sans cela l'appareil le refuse (CODE_ASTRO_NEED_GOTO_DSO).",
+    "prog_mosaic_ineffective":      "Remarque : Cadrage X et Y valent tous les deux 1.0x, donc enregistr\u00e9 comme une session normale (sans mosaïque).",
+    "prog_mosaic_needs_goto":       "La mosa\u00efque n\u00e9cessite une Cible Manuelle (DSO) - une cible du Syst\u00e8me solaire ne suffit pas, et sans cela l'appareil le refuse (CODE_ASTRO_NEED_GOTO_DSO).",
 
     # -- Programs page (editor/scripts/results tabs) ---------------------
     "programs_title":               "Programmes",
@@ -835,7 +835,7 @@ TRANSLATIONS: dict[str, str] = {
 
 # BEGIN Dwarfium Lite mosaic planner translations
 TRANSLATIONS.update({
-    "mosaic_title": "Planificateur de mosaïque de la Voie lactée",
+    "mosaic_title": "Planificateur de mosaïque de la Voie lactée (Wide)",
     "mosaic_intro": "Planifiez une mosaïque avec la caméra Wide et envoyez les tuiles planifiables vers Programmes.",
     "mosaic_device": "DWARF pour cette mosaïque",
     "mosaic_refresh": "Actualiser la liste",

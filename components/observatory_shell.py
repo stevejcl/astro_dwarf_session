@@ -108,12 +108,6 @@ def observatory_header(
                             ),
                         )
                         ui.menu_item(
-                            {"en": "Mosaic Planner", "fr": "Planificateur de mosaïques", "nl": "Mozaïekplanner"}.get(language, "Mosaic Planner"),
-                            on_click=lambda: navigate(
-                                "/mosaic-planner" + query
-                            ),
-                        )
-                        ui.menu_item(
                             {
                                 "en": "Plan Target",
                                 "fr": "Planifier les cibles",
@@ -121,6 +115,12 @@ def observatory_header(
                             }.get(language, "Plan Target"),
                             on_click=lambda: navigate(
                                 "/plan-target" + query
+                            ),
+                        )
+                        ui.menu_item(
+                            {"en": "Milky Way mosaic (Wide)", "fr": "Mosaïque de la Voie lactée (Wide)", "nl": "Melkwegmozaïek (Wide)"}.get(language, "Milky Way mosaic (Wide)"),
+                            on_click=lambda: navigate(
+                                "/mosaic-planner" + query
                             ),
                         )
 

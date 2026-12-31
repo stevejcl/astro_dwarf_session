@@ -385,6 +385,8 @@ const mpTranslations = {
     regenerate: 'Settings changed. Generate the mosaic again before sending.',
     expired: 'The generated schedule contains expired start times. Generate it again.',
     custom: 'Custom coordinates',
+    wideOnly: 'This page is for the Milky Way: one Wide tile covers about 44° × 25°, far more than a target.',
+    teleMosaic: 'Plan a Tele mosaic of this target',
   },
 
   nl: {
@@ -401,6 +403,8 @@ const mpTranslations = {
     regenerate: 'Instellingen gewijzigd. Genereer het mozaïek opnieuw voordat je het verstuurt.',
     expired: 'De planning bevat verstreken begintijden. Genereer ze opnieuw.',
     custom: 'Handmatige coördinaten',
+    wideOnly: 'Deze pagina is voor de Melkweg: één Wide-tegel beslaat ongeveer 44° × 25°, veel meer dan een object.',
+    teleMosaic: 'Een Tele-mozaïek van dit object plannen',
   },
 
   fr: {
@@ -417,6 +421,8 @@ const mpTranslations = {
     regenerate: 'Paramètres modifiés. Générez de nouveau la mosaïque.',
     expired: 'Le planning contient des heures dépassées. Générez-le de nouveau.',
     custom: 'Coordonnées manuelles',
+    wideOnly: 'Cette page est faite pour la Voie lactée : une tuile Wide couvre environ 44° × 25°, bien plus qu’une cible.',
+    teleMosaic: 'Planifier une mosaïque Télé de cette cible',
   }
 };
 
@@ -546,8 +552,20 @@ function mpShowImportedSummary() {
   document.getElementById('mpImportedDetails').textContent =
     details.join(' | ');
 
-  document.getElementById('mpImportedHint').textContent =
-    mpLabels.importedHint;
+  // An ordinary target (an old link): this page is for the Milky Way, its
+  // tiles are far larger than the target. The Tele mosaic is on /plan-target.
+  const hint = document.getElementById('mpImportedHint');
+  hint.textContent = mpLabels.importedHint;
+  if (target && mpQuery.get('ra') && mpQuery.get('dec')) {
+    const query = new URLSearchParams(mpQuery);
+    query.set('mosaic', '1');
+    const link = document.createElement('a');
+    link.href = '/plan-target?' + query;
+    link.textContent = mpLabels.teleMosaic;
+    link.style.cssText = 'color: var(--accent); text-decoration: underline;';
+    hint.textContent = mpLabels.wideOnly + ' ';
+    hint.append(link);
+  }
 
   box.hidden = false;
 }

@@ -22,11 +22,20 @@ body.body--dark { --astro-bg: #121212; --astro-panel: #1d1d1d; --astro-border: #
                   --astro-text: #e8eaed; --astro-muted: #a3a9b2; }
 """
 
+# A flex-1 field has a zero base width: next to fixed-width fields it shrinks
+# to nothing on a phone in portrait instead of making the row wrap (the
+# exposure was not visible, user-reported Dec 2026). With a minimum width the
+# row wraps. A field with its own min-w-[...] class keeps it.
+_FIELD_MIN_WIDTH_CSS = """
+.nicegui-row > .q-field.flex-1:not([class*="min-w-"]) { min-width: 7rem; }
+"""
+
 
 def apply_theme() -> None:
     """Call once per page, near the top - applies the user's stored
     preference (defaults to light) to THIS page's dark_mode element."""
     ui.add_css(_PAGE_TOKENS_CSS)
+    ui.add_css(_FIELD_MIN_WIDTH_CSS)
     dark = ui.dark_mode()
     is_dark = app.storage.user.get("ui_mode") == "dark"
     if is_dark:

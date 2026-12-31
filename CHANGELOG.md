@@ -19,6 +19,9 @@
     On a wide window the Dwarf page has two columns: the live view with the actions right under it on the left, the camera settings then the positioning on the right. The action buttons take as many columns as their panel allows, so their labels are no longer cut off.
     The other pages (Programs, Explorer, Settings, Pairing, Manual connection, Sites, Logs, Watch) get the same banner, the kicker above their title and, in Observatory, framed cards and tabs.
 
+  ### BugFix
+    Dwarf page: after a lost connection, the "Reconnect" button did nothing. It closes the dead connection and connects again.
+
 ## [3.2.12] - 2026-12-30
 
   ### Add

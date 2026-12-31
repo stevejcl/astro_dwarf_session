@@ -31,7 +31,8 @@ from components.session_dirs import session_dirs_for
 from components.task_check import open_task_check, program_task
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
-from components.themes import page_kicker, theme_banner
+from components.themes import page_kicker
+from components.observatory_shell import observatory_header
 from device_registry import name_and_uid
 
 
@@ -82,7 +83,7 @@ def build_programs_page() -> None:
     def programs_page(dwarf_uid: str) -> None:
         add_pwa_head_tags()
         apply_theme()
-        ui.page_title(f"Programs - {dwarf_uid}")
+        ui.page_title(f"{t('programs_title')} - {dwarf_uid}")
         try:
             session = get_manager().get(dwarf_uid)
         except KeyError:
@@ -95,53 +96,32 @@ def build_programs_page() -> None:
         # ALSO stuck at a fixed 448px regardless of screen size before
         # this).
         with ui.column().classes(
-            "ads-page w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
+            "ads-page ads-shell-page ads-programs-page w-full mx-auto gap-3 p-4"
         ):
-            theme_banner()
-            with ui.row().classes("w-full items-center gap-2"):
-                ui.button(
-                    icon="arrow_back",
-                    on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}"),
-                ).props("flat round")
-                # Milky Way mosaic planner (user-requested Sep 2026) -
-                # a standalone page (components/api_routes.py's
-                # /mosaic-planner-{lang}), not tied to this dwarf_uid at
-                # all - it has its own device picker - so this is just a
-                # convenience jump-off point from wherever a program
-                # would be sent to, not a per-device link. No real i18n
-                # system in that standalone file yet (user-requested
-                # Sep 2026: "deux version _fr _en... suivant la langue
-                # on ouvre le bon lien") - two full HTML copies, picked
-                # here from the app's OWN current language setting.
-                ui.button(
-                    icon="grid_view",
-                    on_click=lambda: ui.navigate.to("/mosaic-planner?dwarf_uid=" + quote(dwarf_uid, safe="")),
-                ).props("flat round").tooltip(t("mosaic_planner_link"))
-                # Combined "local programs + native on-device schedule"
-                # page (components/api_routes.py's /Program-{lang} route,
-                # user-requested Sep 2026: "un petit icon de lancement sur
-                # la page programme comme le planning Voie Lactée" -
-                # same jump-off pattern as the button above, but THIS one
-                # DOES carry the current dwarf_uid, since this page (unlike
-                # the mosaic planner) already has one device firmly in
-                # context - opens straight to it preselected instead of
-                # making the person pick it again on the new page.
-                ui.button(
-                    icon="event_note",
-                    on_click=lambda: ui.navigate.to("/program-schedule?dwarf_uid=" + quote(dwarf_uid, safe="")),
-                ).props("flat round").tooltip(t("program_page_link"))
+            observatory_header(
+                "programs",
+                dwarf_uid=dwarf_uid,
+                page_url=f"/session/{quote(dwarf_uid, safe='')}/programs",
+            )
+
+            with ui.row().classes(
+                "ads-programs-tools w-full items-center"
+            ):
                 # JD's deep sky catalog (/catalog): several targets, shared
                 # between the Dwarfs - a new tab, it has no way back here.
                 ui.button(
                     icon="auto_stories",
                     on_click=lambda: ui.navigate.to("/catalog", new_tab=True),
                 ).props("flat round").tooltip(t("catalog_page_link"))
-                ui.space()
                 # Variable stars, optional (user-requested Oct 2026): turns
                 # on the editor's "Eclipsing binary minimum" button and
                 # loads the stars' elements - kept for this run of the app
                 # (components/eclipsing_binaries.py's feature).
-                variable_button = ui.button(icon="contrast").props("flat round")
+                variable_button = ui.button(
+                    icon="contrast"
+                ).props("flat round").classes(
+                    "ads-programs-feature-toggle"
+                )
                 with variable_button:
                     variable_tip = ui.tooltip("")
 

@@ -74,7 +74,7 @@ def build_logs_page() -> None:
             # so this doesn't need PORT threaded through this page.
             ip = get_local_ip()
             port = get_lan_port()
-            ui.label(f"\U0001f4e1 LAN access: http://{ip}:{port}").classes(
+            ui.label(t("logs_lan_access", ip=ip, port=port)).classes(
                 "text-sm text-blue-600"
             )
 

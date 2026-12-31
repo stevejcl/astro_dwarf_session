@@ -100,6 +100,27 @@
 <div class="mosaic-planner">
 <h1>[[title]]</h1>
   <p class="subtitle">[[intro]]</p>
+
+  <div id="mpImportedSummary"
+       class="ads-mosaic-import-summary"
+       hidden>
+
+    <div id="mpImportedTitle"
+         class="ads-mosaic-import-title"></div>
+
+    <div id="mpImportedDetails"
+         class="ads-mosaic-import-details"></div>
+
+    <div id="mpImportedHint"
+         class="ads-mosaic-import-hint"></div>
+
+  </div>
+
+  <p id="mpPlanningError"
+     class="ads-mosaic-planning-error"
+     role="alert"
+     hidden></p>
+
   <div class="row device-row">
     <div>
       <label for="dwarfSelect">[[device]]</label>
@@ -180,6 +201,26 @@
   </fieldset>
 <fieldset>
     <legend>[[night]]</legend>
+
+    <div class="row">
+      <div>
+        <label for="mpObservationDate"
+               id="mpObservationDateLabel"></label>
+        <input type="date"
+               id="mpObservationDate">
+      </div>
+      <div>
+        <label for="mpFinish"
+               id="mpFinishLabel"></label>
+        <input type="datetime-local"
+               id="mpFinish"
+               step="1">
+      </div>
+    </div>
+
+    <p class="hint"
+       id="mpBrowserTimezone"></p>
+
     <div class="row">
       <div>
         <label for="startTime">[[start]]</label>
@@ -256,7 +297,46 @@
     </div>
     <p class="hint">[[foreground_hint]]</p>
     <p class="hint">[[autofocus_hint]]</p>
-  </fieldset>
+
+
+<div id="adsMosaicIntegration"
+     class="ads-mosaic-integration">
+
+  <div class="ads-mosaic-integration-grid">
+
+    <div class="ads-mosaic-integration-item">
+      <span id="adsIntegrationTilesLabel"></span>
+      <strong id="adsIntegrationTiles">-</strong>
+    </div>
+
+    <div class="ads-mosaic-integration-item">
+      <span id="adsIntegrationPerTileLabel"></span>
+      <strong id="adsIntegrationPerTile">-</strong>
+    </div>
+
+    <div class="ads-mosaic-integration-item">
+      <span id="adsIntegrationTotalLabel"></span>
+      <strong id="adsIntegrationTotal"
+              class="ads-integration-accent">-</strong>
+    </div>
+
+  </div>
+
+  <p id="adsIntegrationHint"
+     class="ads-mosaic-integration-hint"></p>
+
+  <p id="adsIntegrationWindow"
+     class="ads-mosaic-integration-hint"></p>
+
+  <p id="adsIntegrationWarning"
+     class="ads-mosaic-integration-warning"
+     role="status"
+     aria-live="polite"
+     hidden></p>
+
+</div>
+
+</fieldset>
 </div>
 </div>
 
@@ -287,6 +367,191 @@
 
 <script>
 const { messages } = config;
+
+const mpQuery = new URLSearchParams(window.location.search);
+
+const mpTranslations = {
+  en: {
+    date: 'Capture start date',
+    finish: 'Finish before (optional)',
+    imported: 'Selected target',
+    site: 'Observation site',
+    window: 'Recommended window',
+    importedHint: 'Target and planning details imported. Configure your mosaic below.',
+    timezone: 'Times use your browser timezone',
+    invalidDate: 'Choose a valid start date and time.',
+    past: 'The selected start time is in the past. Choose a future time.',
+    invalidFinish: 'The finish time must be after the start time.',
+    regenerate: 'Settings changed. Generate the mosaic again before sending.',
+    expired: 'The generated schedule contains expired start times. Generate it again.',
+    custom: 'Custom coordinates',
+  },
+
+  nl: {
+    date: 'Begindatum opname',
+    finish: 'Stoppen voor (optioneel)',
+    imported: 'Geselecteerd hemelobject',
+    site: 'Observatielocatie',
+    window: 'Aanbevolen opnametijd',
+    importedHint: 'Object en planning overgenomen. Stel hieronder je mozaiek in.',
+    timezone: 'Tijden gebruiken de tijdzone van je browser',
+    invalidDate: 'Kies een geldige begindatum en tijd.',
+    past: 'De gekozen begintijd ligt in het verleden. Kies een toekomstige tijd.',
+    invalidFinish: 'De eindtijd moet na de begintijd liggen.',
+    regenerate: 'Instellingen gewijzigd. Genereer het mozaiek opnieuw voordat je het verstuurt.',
+    expired: 'De planning bevat verstreken begintijden. Genereer ze opnieuw.',
+    custom: 'Handmatige coordinaten',
+  },
+
+  fr: {
+    date: 'Date de debut',
+    finish: 'Terminer avant (facultatif)',
+    imported: 'Objet selectionne',
+    site: "Site d'observation",
+    window: 'Creneau recommande',
+    importedHint: 'Objet et planning importes. Configurez votre mosaique ci-dessous.',
+    timezone: 'Les heures utilisent le fuseau de votre navigateur',
+    invalidDate: 'Choisissez une date et une heure valides.',
+    past: 'Le debut est dans le passe. Choisissez une heure future.',
+    invalidFinish: 'La fin doit etre posterieure au debut.',
+    regenerate: 'Parametres modifies. Generez de nouveau la mosaique.',
+    expired: 'Le planning contient des heures depassees. Generez-le de nouveau.',
+    custom: 'Coordonnees manuelles',
+  }
+};
+
+const mpLabels =
+  mpTranslations[config.lang] || mpTranslations.en;
+
+function mpPad(n) {
+  return String(n).padStart(2, '0');
+}
+
+function mpLocalDate(d) {
+  return `${d.getFullYear()}-${mpPad(d.getMonth()+1)}-${mpPad(d.getDate())}`;
+}
+
+function mpLocalTime(d) {
+  return `${mpPad(d.getHours())}:${mpPad(d.getMinutes())}:${mpPad(d.getSeconds())}`;
+}
+
+function mpLocalDateTime(d) {
+  return mpLocalDate(d) + 'T' + mpLocalTime(d);
+}
+
+function mpFormatDateTime(d) {
+  // Consistent European date and 24-hour time format.
+  // Independent of the selected application language.
+
+  const date =
+    `${mpPad(d.getDate())}/` +
+    `${mpPad(d.getMonth() + 1)}/` +
+    `${d.getFullYear()}`;
+
+  const time =
+    `${mpPad(d.getHours())}:` +
+    `${mpPad(d.getMinutes())}`;
+
+  const timezone = new Intl.DateTimeFormat('en-GB', {
+    timeZoneName: 'shortOffset'
+  }).formatToParts(d).find(
+    part => part.type === 'timeZoneName'
+  )?.value || '';
+
+  return `${date} ${time} ${timezone}`.trim();
+}
+
+function mpReadNumber(key, min, max) {
+  const raw = mpQuery.get(key);
+
+  if (raw === null || raw.trim() === '') return null;
+
+  const value = Number(raw);
+
+  return Number.isFinite(value) &&
+         value >= min &&
+         value <= max ? value : null;
+}
+
+function mpReadDate(key) {
+  const raw = mpQuery.get(key);
+
+  if (!raw) return null;
+
+  const d = new Date(raw);
+
+  return Number.isFinite(d.getTime()) ? d : null;
+}
+
+function mpStartDate() {
+  const day = document.getElementById('mpObservationDate').value;
+  const time = document.getElementById('startTime').value;
+
+  if (!day || !time) return null;
+
+  const d = new Date(day + 'T' + time);
+
+  return Number.isFinite(d.getTime()) ? d : null;
+}
+
+function mpFinishDate() {
+  const value = document.getElementById('mpFinish').value;
+
+  if (!value) return null;
+
+  const d = new Date(value);
+
+  return Number.isFinite(d.getTime()) ? d : null;
+}
+
+function mpError(message) {
+  const el = document.getElementById('mpPlanningError');
+
+  el.textContent = message || '';
+  el.hidden = !message;
+}
+
+function mpSetStart(date) {
+  document.getElementById('mpObservationDate').value =
+    mpLocalDate(date);
+
+  document.getElementById('startTime').value =
+    mpLocalTime(date);
+}
+
+function mpShowImportedSummary() {
+  const target = mpQuery.get('name');
+  const site = mpQuery.get('site');
+  const start = mpReadDate('start');
+  const end = mpReadDate('end');
+
+  if (!target && !site && !start && !end) return;
+
+  const box = document.getElementById('mpImportedSummary');
+
+  document.getElementById('mpImportedTitle').textContent =
+    target ? `${mpLabels.imported}: ${target}` :
+             mpLabels.custom;
+
+  const details = [];
+
+  if (site) details.push(`${mpLabels.site}: ${site}`);
+
+  if (start && end) {
+    details.push(
+      `${mpLabels.window}: ${mpFormatDateTime(start)} - ${mpFormatDateTime(end)}`
+    );
+  }
+
+  document.getElementById('mpImportedDetails').textContent =
+    details.join(' | ');
+
+  document.getElementById('mpImportedHint').textContent =
+    mpLabels.importedHint;
+
+  box.hidden = false;
+}
+
 function tr(key, params = {}) {
   return messages[key].replace(/\{(\w+)\}/g, (match, name) => params[name] ?? match);
 }
@@ -490,16 +755,25 @@ function updateTwilightTimes() {
   const lon = parseFloat(document.getElementById('lon').value);
   const el = document.getElementById('twilightHint');
   if (isNaN(lat) || isNaN(lon)) { el.textContent = ''; return; }
-  const now = new Date();
-  const sunset = findSunCrossing(now, lat, lon, 0);
-  const astro = findSunCrossing(now, lat, lon, -18);
+  const selectedStart = mpStartDate() || new Date();
+
+  const reference = new Date(selectedStart);
+
+  if (reference.getHours() < 12) {
+    reference.setDate(reference.getDate() - 1);
+  }
+
+  reference.setHours(12, 0, 0, 0);
+
+  const sunset = findSunCrossing(reference, lat, lon, 0);
+  const astro = findSunCrossing(reference, lat, lon, -18);
   const fmt = d => d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '—';
   el.innerHTML = `${tr('sunset')}: <strong>${fmt(sunset)}</strong> · ${tr('astro_night')}: <strong>${fmt(astro)}</strong>` +
     (astro ? ` <button type="button" class="secondary" id="useNightStartBtn" style="margin-left:0.5rem; padding:0.15rem 0.5rem; font-size:0.72rem;">${tr('use_night')}</button>` : '');
   if (astro) {
     document.getElementById('useNightStartBtn').addEventListener('click', () => {
-      const pad = n => String(n).padStart(2, '0');
-      document.getElementById('startTime').value = `${pad(astro.getHours())}:${pad(astro.getMinutes())}:${pad(astro.getSeconds())}`;
+      mpSetStart(astro);
+      mpInvalidateSchedule();
       drawSkyChart();
     });
   }
@@ -626,6 +900,35 @@ let scheduledTiles = []; // moved up from near the Generate button - referenced
 let lastSpacingScale = 1;     // generateGrid(): < 1 when it had to tighten the steps
 let lastGenerationParams = null; // {durationMode, count, tileDurationMinutes} - see the Send handler below
 
+function mpInvalidateSchedule() {
+  if (!lastGenerationParams) return;
+
+  scheduledTiles = [];
+  lastGenerationParams = null;
+
+  document.getElementById('sendAllBtn').disabled = true;
+
+  document.getElementById('tilesSection').classList.remove('show');
+
+  mpError(mpLabels.regenerate);
+
+  drawSkyChart();
+}
+
+function mpFingerprint() {
+  const root = document.querySelector('.mosaic-planner');
+
+  return JSON.stringify(
+    Array.from(root.querySelectorAll('input, select'))
+      .filter(el => el.id)
+      .map(el => [
+        el.id,
+        el.type === 'checkbox' ? el.checked : el.value
+      ])
+  );
+}
+
+
 function drawSkyChart() {
   skyCtx.fillStyle = '#0d1219';
   skyCtx.fillRect(0, 0, CW, CH);
@@ -633,13 +936,7 @@ function drawSkyChart() {
   const lat = parseFloat(document.getElementById('lat').value);
   const lon = parseFloat(document.getElementById('lon').value);
   const minAltitude = parseFloat(document.getElementById('minAltitude').value) || 25;
-  const timeStr = document.getElementById('startTime').value || '00:00:00';
-  const now = new Date();
-  const [hh, mm, ss] = timeStr.split(':').map(Number);
-  const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, ss || 0);
-  // 1 min tolerance: the time field has no milliseconds, so its default
-  // "now" read back a moment later would otherwise roll to tomorrow.
-  if (startDate.getTime() < now.getTime() - 60000) startDate.setDate(startDate.getDate() + 1);
+  const startDate = mpStartDate() || new Date();
 
   // Visibility shading - coarse grid, only if we have a usable position.
   if (!isNaN(lat) && !isNaN(lon)) {
@@ -899,6 +1196,34 @@ async function loadSites() {
       siteSpots[site.name] = site.spots || [];
       return option;
     }));
+
+    const requestedSite = mpQuery.get('site');
+
+    if (
+      requestedSite &&
+      Array.from(select.options).some(
+        option => option.value === requestedSite
+      )
+    ) {
+      select.value = requestedSite;
+
+      const option = select.options[select.selectedIndex];
+
+      const importedLat = mpReadNumber('lat', -90, 90);
+      const importedLon = mpReadNumber('lon', -180, 180);
+
+      if (importedLat === null || importedLon === null) {
+        document.getElementById('lat').value = option.dataset.lat;
+        document.getElementById('lon').value = option.dataset.lon;
+      }
+
+      document.getElementById('geoStatus').textContent =
+        tr('site_in_use', { name: requestedSite });
+
+      drawSkyChart();
+      updateTwilightTimes();
+    }
+
   } catch (error) {
     select.replaceChildren(new Option(tr('connection_error'), ''));
   }
@@ -1020,9 +1345,59 @@ document.getElementById('geoBtn').addEventListener('click', () => {
 
 // Default start time: now.
 (function setDefaultStart() {
-  const now = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  document.getElementById('startTime').value = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  const now = new Date(Date.now() + 600000);
+
+  const importedStart = mpReadDate('start');
+  const importedEnd = mpReadDate('end');
+
+  const requestedDate = mpQuery.get('date');
+
+  mpSetStart(importedStart || now);
+
+  if (
+    !importedStart &&
+    requestedDate &&
+    /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
+  ) {
+    document.getElementById('mpObservationDate').value =
+      requestedDate;
+  }
+
+  if (importedEnd) {
+    document.getElementById('mpFinish').value =
+      mpLocalDateTime(importedEnd);
+  }
+
+  const lat = mpReadNumber('lat', -90, 90);
+  const lon = mpReadNumber('lon', -180, 180);
+
+  if (lat !== null && lon !== null) {
+    document.getElementById('lat').value = lat;
+    document.getElementById('lon').value = lon;
+  }
+
+  const ra = mpReadNumber('ra', 0, 24);
+  const dec = mpReadNumber('dec', -90, 90);
+
+  if (ra !== null && ra < 24 && dec !== null) {
+    document.getElementById('centerRa').value = ra;
+    document.getElementById('centerDec').value = dec;
+    selectedCenter = { ra, dec };
+  }
+
+  document.getElementById('mpObservationDateLabel').textContent =
+    mpLabels.date;
+
+  document.getElementById('mpFinishLabel').textContent =
+    mpLabels.finish;
+
+  document.getElementById('mpBrowserTimezone').textContent =
+    mpLabels.timezone + ': ' +
+    Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  mpShowImportedSummary();
+
+  updateTwilightTimes();
 })();
 
 /* ---------------------------------------------------------------------
@@ -1168,7 +1543,7 @@ function nightWindow(lat, lon, startDate, sunLimit, stepMinutes = 5) {
 }
 
 function scheduleTiles(tiles, lat, lon, startDate, minAltitude, getDurationForIndex, sunLimit = -18,
-                       getAutofocusForIndex = i => i === 0) {
+                       getAutofocusForIndex = i => i === 0, finishDate = null) {
   const stepMinutes = 5;
   // One night only (user-reported Oct 2026: the first 3 tiles tonight,
   // the next ones the following night). The search used to run 24h from
@@ -1188,7 +1563,12 @@ function scheduleTiles(tiles, lat, lon, startDate, minAltitude, getDurationForIn
     const minAlt = tile.decor ? DECOR_MIN_ALTITUDE : minAltitude;
     let found = null;
     let probe = new Date(cursor);
-    const deadline = nightEnd;
+    const deadline = finishDate
+      ? new Date(Math.min(
+          nightEnd.getTime(),
+          finishDate.getTime()
+        ))
+      : nightEnd;
 
     while (probe < deadline) {
       const { alt, az } = altAz(tile.ra, tile.dec, lat, lon, probe);
@@ -1197,7 +1577,10 @@ function scheduleTiles(tiles, lat, lon, startDate, minAltitude, getDurationForIn
         // Check the tile stays above minAltitude, in the dark, for its
         // WHOLE duration - otherwise it could set or meet dawn mid-capture.
         const endProbe = new Date(probe.getTime() + durationSeconds * 1000);
-        if (slotIsUsable(tile, lat, lon, probe, endProbe, minAlt, sunLimit)) {
+        if (
+          endProbe <= deadline &&
+          slotIsUsable(tile, lat, lon, probe, endProbe, minAlt, sunLimit)
+        ) {
           found = { start: new Date(probe), end: endProbe, altAtStart: alt };
           break;
         }
@@ -1259,14 +1642,28 @@ document.getElementById('generateBtn').addEventListener('click', () => {
     ? Math.ceil((tileDurationMinutes * 60 / exposure) * 1.2)
     : parseInt(document.getElementById('count').value, 10);
   const minAltitude = parseFloat(document.getElementById('minAltitude').value);
-  const timeStr = document.getElementById('startTime').value || '00:00:00';
+  mpError('');
 
-  const now = new Date();
-  const [hh, mm, ss] = timeStr.split(':').map(Number);
-  const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, ss || 0);
-  // 1 min tolerance: the time field has no milliseconds, so its default
-  // "now" read back a moment later would otherwise roll to tomorrow.
-  if (startDate.getTime() < now.getTime() - 60000) startDate.setDate(startDate.getDate() + 1);
+  const startDate = mpStartDate();
+  const finishDate = mpFinishDate();
+
+  if (!startDate) {
+    mpError(mpLabels.invalidDate);
+    return;
+  }
+
+  if (startDate.getTime() < Date.now() - 60000) {
+    mpError(mpLabels.past);
+    return;
+  }
+
+  if (
+    document.getElementById('mpFinish').value &&
+    (!finishDate || finishDate <= startDate)
+  ) {
+    mpError(mpLabels.invalidFinish);
+    return;
+  }
 
   // Base goto/settle buffer, plus an EXTRA buffer on whichever tiles
   // will actually run autofocus (user-asked Sep 2026: "on se base sur
@@ -1314,14 +1711,23 @@ document.getElementById('generateBtn').addEventListener('click', () => {
 
   const sunLimit = parseFloat(document.getElementById('sunLimit').value);
   scheduledTiles = scheduleTiles(tiles, lat, lon, startDate, minAltitude, durationForIndex,
-                                 isNaN(sunLimit) ? -18 : sunLimit, autofocusForIndex);
+                                 isNaN(sunLimit) ? -18 : sunLimit,
+                                 autofocusForIndex, finishDate);
   // Stored so the Send button (a separate handler) uses the EXACT same
   // count/mode this schedule was actually computed with (user-reported
   // Sep 2026 concern: re-reading the hidden #count field directly at
   // send time, instead of the computed duration-mode ceiling, would
   // silently send the wrong count - possibly not enough images to last
   // until endTime).
-  lastGenerationParams = { durationMode, count, tileDurationMinutes, startDate, decorPass, decorCount };
+  lastGenerationParams = {
+    durationMode,
+    count,
+    tileDurationMinutes,
+    startDate,
+    decorPass,
+    decorCount,
+    fingerprint: mpFingerprint()
+  };
   // Near-zenith flag (Alt-Az only) - field rotation is fastest close to
   // the zenith (it can exceed several degrees per MINUTE right
   // overhead, versus being slow near the meridian at more typical
@@ -1413,6 +1819,24 @@ document.getElementById('sendAllBtn').addEventListener('click', async () => {
     return;
   }
 
+  if (
+    !lastGenerationParams ||
+    lastGenerationParams.fingerprint !== mpFingerprint()
+  ) {
+    mpInvalidateSchedule();
+    return;
+  }
+
+  if (
+    toSend.some(
+      tile => tile.start.getTime() < Date.now() - 60000
+    )
+  ) {
+    mpInvalidateSchedule();
+    mpError(mpLabels.expired);
+    return;
+  }
+
   const exposure = document.getElementById('exposure').value.trim();
   const gain = document.getElementById('gain').value.trim();
   // From the Generate step (user-reported Sep 2026: re-reading the
@@ -1481,6 +1905,548 @@ document.getElementById('sendAllBtn').addEventListener('click', async () => {
     okCount ? tr('armed') : '',
   ].filter(Boolean).join(' ');
 });
+document.querySelector('.mosaic-planner')
+  .addEventListener('input', event => {
+    if (event.target.matches('input, select')) {
+      mpInvalidateSchedule();
+    }
+  });
+
+document.querySelector('.mosaic-planner')
+  .addEventListener('change', event => {
+    if (event.target.matches('input, select')) {
+      mpInvalidateSchedule();
+    }
+  });
+
+document.getElementById('mpObservationDate')
+  .addEventListener('change', () => {
+    updateTwilightTimes();
+    drawSkyChart();
+  });
+
+document.getElementById('skyCanvas')
+  .addEventListener('click', mpInvalidateSchedule);
+
 drawSkyChart();
+
+
+
+// ============================================================
+// ADS Integrated Mosaic Calculations V1.9.2
+// ============================================================
+
+(function initAdsMosaicIntegration() {
+
+  const element = id => document.getElementById(id);
+
+  const translations = {
+
+    en: {
+      tiles: 'Total tiles',
+      perTile: 'Integration per tile',
+      total: 'Total integration',
+      requestedPerTile: 'Requested capture per tile',
+      requestedTotal: 'Requested total capture time',
+      hint: 'Excludes foreground captures, autofocus, dithering and movement.',
+      durationHint: 'Requested capture duration, not guaranteed integration time.',
+      window: 'Available imported capture window',
+      exceeded: 'Requested capture time exceeds the available window, even before overhead.',
+      stale: 'Settings changed. Generate a new schedule before sending.',
+      expired: 'The generated schedule contains capture times in the past.',
+      invalid: 'Check the capture settings and mosaic dimensions.',
+      regenerate: 'Generate a new schedule first.'
+    },
+
+    nl: {
+      tiles: 'Totaal aantal tegels',
+      perTile: 'Integratie per tegel',
+      total: 'Totale integratie',
+      requestedPerTile: 'Ingestelde opnameduur per tegel',
+      requestedTotal: 'Totale ingestelde opnameduur',
+      hint: 'Exclusief voorgrondopnames, autofocus, dithering en verplaatsingen.',
+      durationHint: 'Ingestelde opnameduur, geen gegarandeerde integratietijd.',
+      window: 'Beschikbare overgenomen opnameperiode',
+      exceeded: 'De ingestelde opnameduur overschrijdt de beschikbare periode, zelfs zonder extra wachttijden.',
+      stale: 'Instellingen gewijzigd. Genereer een nieuwe planning voor het versturen.',
+      expired: 'De gegenereerde planning bevat opnametijden in het verleden.',
+      invalid: 'Controleer de camera-instellingen en mozaiekafmetingen.',
+      regenerate: 'Genereer eerst een nieuwe planning.'
+    },
+
+    fr: {
+      tiles: 'Nombre total de tuiles',
+      perTile: 'Integration par tuile',
+      total: 'Integration totale',
+      requestedPerTile: 'Duree demandee par tuile',
+      requestedTotal: 'Duree totale demandee',
+      hint: 'Hors premier plan, autofocus, dithering et deplacements.',
+      durationHint: 'Duree demandee, sans garantie du temps integration.',
+      window: 'Creneau de capture importe',
+      exceeded: 'La duree demandee depasse le creneau disponible, meme sans delais supplementaires.',
+      stale: 'Reglages modifies. Regenerez le plan avant envoi.',
+      expired: 'Le plan contient des heures de capture deja passees.',
+      invalid: 'Verifiez les reglages et les dimensions.',
+      regenerate: 'Generez un nouveau plan.'
+    }
+
+  };
+
+  const query = new URLSearchParams(location.search);
+
+  const language = String(
+    query.get('lang') || config.lang || 'en'
+  ).toLowerCase().split('-')[0];
+
+  const labels =
+    translations[language] || translations.en;
+
+  const generate = element('generateBtn');
+  const send = element('sendAllBtn');
+  const warning = element('adsIntegrationWarning');
+
+  element('adsIntegrationTilesLabel').textContent =
+    labels.tiles;
+
+  function numeric(id) {
+
+    const control = element(id);
+
+    if (!control) {
+      return NaN;
+    }
+
+    const value = control.value.trim();
+
+    return value === '' ? NaN : Number(value);
+
+  }
+
+  function durationText(seconds) {
+
+    if (
+      !Number.isFinite(seconds) ||
+      seconds < 0
+    ) {
+      return '-';
+    }
+
+    const total = Math.round(seconds);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const remainder = total % 60;
+
+    return [
+      hours ? hours + 'h' : '',
+      minutes ? minutes + 'm' : '',
+      remainder ? remainder + 's' : ''
+    ].filter(Boolean).join(' ') || '0s';
+
+  }
+
+  function calculateIntegration(
+    cols,
+    rows,
+    exposure,
+    count,
+    durationMode,
+    tileMinutes
+  ) {
+
+    if (
+      !Number.isInteger(cols) ||
+      !Number.isInteger(rows) ||
+      cols < 1 || cols > 10 ||
+      rows < 1 || rows > 10
+    ) {
+      return null;
+    }
+
+    if (
+      !Number.isFinite(exposure) ||
+      exposure <= 0
+    ) {
+      return null;
+    }
+
+    const tiles = cols * rows;
+
+    let perTile;
+
+    if (durationMode === 'duration') {
+
+      if (
+        !Number.isFinite(tileMinutes) ||
+        tileMinutes <= 0
+      ) {
+        return null;
+      }
+
+      perTile = tileMinutes * 60;
+
+    } else if (durationMode === 'count') {
+
+      if (
+        !Number.isInteger(count) ||
+        count <= 0
+      ) {
+        return null;
+      }
+
+      perTile = exposure * count;
+
+    } else {
+
+      return null;
+
+    }
+
+    const total = perTile * tiles;
+
+    if (
+      !Number.isFinite(perTile) ||
+      !Number.isFinite(total)
+    ) {
+      return null;
+    }
+
+    return {
+      tiles,
+      perTile,
+      total,
+      durationMode
+    };
+
+  }
+
+  // Imported observation window is informational.
+  // Never substitute it for the actual scheduler controls.
+
+  function importedWindow() {
+
+    const rawStart = query.get('start');
+    const rawEnd = query.get('end');
+
+    if (!rawStart || !rawEnd) {
+      return null;
+    }
+
+    const start = Date.parse(rawStart);
+    const end = Date.parse(rawEnd);
+
+    if (
+      !Number.isFinite(start) ||
+      !Number.isFinite(end) ||
+      end <= start
+    ) {
+      return null;
+    }
+
+    return (end - start) / 1000;
+
+  }
+
+  // ----------------------------------------------------------
+  // Generated schedule protection
+  // ----------------------------------------------------------
+
+  const watchedIds = [
+    'dwarfSelect',
+    'gridCols',
+    'gridRows',
+    'overlap',
+    'exposure',
+    'gain',
+    'count',
+    'durationMode',
+    'tileDurationMinutes',
+    'autofocusFirstOnly',
+    'decorPass',
+    'decorCount',
+    'centerRa',
+    'centerDec',
+    'lat',
+    'lon',
+    'siteSelect',
+    'startTime',
+    'minAltitude',
+    'sunLimit',
+    'eqMode',
+    'mpObservationDate',
+    'mpFinish'
+  ];
+
+  function settingsSignature() {
+
+    return JSON.stringify(
+
+      watchedIds.map(id => {
+
+        const control = element(id);
+
+        if (!control) {
+          return [id, null];
+        }
+
+        return [
+          id,
+          control.type === 'checkbox'
+            ? control.checked
+            : control.value
+        ];
+
+      })
+
+    );
+
+  }
+
+  let generatedSignature = null;
+  let generatedReference = null;
+  let beforeGeneration = null;
+
+  function staleSchedule() {
+
+    return (
+      generatedSignature !== null &&
+      (
+        generatedSignature !== settingsSignature() ||
+        generatedReference !== scheduledTiles
+      )
+    );
+
+  }
+
+  function expiredSchedule() {
+
+    if (!generatedReference) {
+      return false;
+    }
+
+    return scheduledTiles.some(tile => {
+
+      if (!tile.scheduled) {
+        return false;
+      }
+
+      const start = tile.start;
+
+      return (
+        !(start instanceof Date) ||
+        !Number.isFinite(start.getTime()) ||
+        start.getTime() <= Date.now()
+      );
+
+    });
+
+  }
+
+  function setWarning(message) {
+
+    warning.textContent = message || '';
+
+    warning.hidden = !message;
+
+  }
+
+  function invalidateSend(message) {
+
+    send.disabled = true;
+
+    const status = element('sendStatus');
+
+    status.className = 'status-line show status-warn';
+
+    status.textContent = message;
+
+  }
+
+  // ----------------------------------------------------------
+  // Live integration summary
+  // ----------------------------------------------------------
+
+  function refreshIntegration() {
+
+    const data = calculateIntegration(
+      numeric('gridCols'),
+      numeric('gridRows'),
+      numeric('exposure'),
+      numeric('count'),
+      element('durationMode').value,
+      numeric('tileDurationMinutes')
+    );
+
+    const fixedDuration =
+      element('durationMode').value === 'duration';
+
+    element('adsIntegrationPerTileLabel').textContent =
+      fixedDuration
+        ? labels.requestedPerTile
+        : labels.perTile;
+
+    element('adsIntegrationTotalLabel').textContent =
+      fixedDuration
+        ? labels.requestedTotal
+        : labels.total;
+
+    element('adsIntegrationHint').textContent =
+      fixedDuration
+        ? labels.durationHint + ' ' + labels.hint
+        : labels.hint;
+
+    element('adsIntegrationTiles').textContent =
+      data ? String(data.tiles) : '-';
+
+    element('adsIntegrationPerTile').textContent =
+      data ? durationText(data.perTile) : '-';
+
+    element('adsIntegrationTotal').textContent =
+      data ? durationText(data.total) : '-';
+
+    const available = importedWindow();
+
+    element('adsIntegrationWindow').textContent =
+      available === null
+        ? ''
+        : labels.window + ': ' + durationText(available);
+
+    if (staleSchedule()) {
+
+      setWarning(labels.stale);
+
+      invalidateSend(labels.stale);
+
+      return;
+
+    }
+
+    if (expiredSchedule()) {
+
+      setWarning(labels.expired);
+
+      invalidateSend(labels.expired);
+
+      return;
+
+    }
+
+    if (!data) {
+
+      setWarning(labels.invalid);
+
+      return;
+
+    }
+
+    if (
+      available !== null &&
+      data.total > available
+    ) {
+
+      setWarning(labels.exceeded);
+
+      return;
+
+    }
+
+    setWarning('');
+
+  }
+
+  // Record the previous scheduler result before the
+  // existing Generate handler runs.
+
+  generate.addEventListener('click', () => {
+
+    beforeGeneration = scheduledTiles;
+
+  }, true);
+
+  // The original Generate handler runs first.
+  // Only accept a new schedule if it actually produced
+  // a replacement result.
+
+  generate.addEventListener('click', () => {
+
+    if (
+      scheduledTiles !== beforeGeneration &&
+      Array.isArray(scheduledTiles) &&
+      lastGenerationParams
+    ) {
+
+      generatedReference = scheduledTiles;
+      generatedSignature = settingsSignature();
+
+    }
+
+    refreshIntegration();
+
+  });
+
+  // Final validation before the existing Send handler.
+  // Never send or generate a program ourselves.
+
+  send.addEventListener('click', event => {
+
+    let message = '';
+
+    if (generatedSignature === null) {
+
+      message = labels.regenerate;
+
+    } else if (staleSchedule()) {
+
+      message = labels.stale;
+
+    } else if (expiredSchedule()) {
+
+      message = labels.expired;
+
+    }
+
+    if (message) {
+
+      event.preventDefault();
+
+      event.stopImmediatePropagation();
+
+      setWarning(message);
+
+      invalidateSend(message);
+
+    }
+
+  }, true);
+
+  // Update live when existing controls change.
+
+  for (const id of watchedIds) {
+
+    const control = element(id);
+
+    if (!control) {
+      continue;
+    }
+
+    control.addEventListener(
+      'change',
+      refreshIntegration
+    );
+
+    if (control.tagName === 'INPUT') {
+
+      control.addEventListener(
+        'input',
+        refreshIntegration
+      );
+
+    }
+
+  }
+
+  refreshIntegration();
+
+})();
+
 
 </script>

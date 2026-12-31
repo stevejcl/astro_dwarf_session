@@ -13,13 +13,9 @@ from nicegui import ui
 from components.i18n import AVAILABLE_LANGUAGES, get_language, set_language, t, use_language
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.target_selector import build_target_selector
 
-try:
-    from components.observatory_shell import observatory_header
-except ModuleNotFoundError as error:
-    if error.name != "components.observatory_shell":
-        raise
-    observatory_header = None
+from components.observatory_shell import observatory_header
 
 _BASE_DIR = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
 ASSET = _BASE_DIR / "assets" / "mosaic_planner.html"
@@ -42,30 +38,39 @@ def register_mosaic_planner() -> None:
         ui.page_title(f"{title} | Dwarfium Lite")
         ui.add_head_html(f'<script>document.documentElement.lang = {json.dumps(language)};</script>')
 
-        if observatory_header is not None:
-            observatory_header("programs")
+        from urllib.parse import urlencode
+        from nicegui import context
 
-        programs_url = f"/session/{quote(dwarf_uid, safe='')}/programs" if dwarf_uid else "/"
-        with ui.column().classes("w-full min-w-0 gap-3"):
-            with ui.row().classes("w-full items-center gap-2 obs-command-header"):
-                ui.button(
-                    t("back"), icon="arrow_back", on_click=lambda: ui.navigate.to(programs_url)
-                ).props("flat no-caps")
-                if observatory_header is None:
-                    ui.label("Dwarfium Lite").classes("text-lg font-bold")
-                ui.space()
+        params = [
+            (key, value)
+            for key, value in context.client.request.query_params.multi_items()
+            if key != "lang"
+        ]
 
-                page_url = "/mosaic-planner" + ("?dwarf_uid=" + quote(dwarf_uid, safe="") if dwarf_uid else "")
+        page_url = "/mosaic-planner"
 
-                def switch_language(code: str) -> None:
-                    set_language(code)
-                    ui.navigate.to(page_url)   # without ?lang=, or it would win over the choice
+        if params:
+            page_url += "?" + urlencode(params)
 
-                if len(AVAILABLE_LANGUAGES) > 1:
-                    with ui.button(language.upper(), icon="language").props("flat no-caps"):
-                        with ui.menu():
-                            for code, name in AVAILABLE_LANGUAGES.items():
-                                ui.menu_item(name, on_click=lambda _, c=code: switch_language(c))
+        with ui.column().classes("ads-page ads-shell-page w-full mx-auto gap-3 p-4"):
+            observatory_header(
+                "planning",
+                dwarf_uid=dwarf_uid,
+                page_url=page_url,
+            )
+
+            with ui.expansion(
+                t("mosaic_title"),
+                icon="search",
+                value=False,
+            ).classes("ads-target-selector-expansion w-full"):
+                build_target_selector(
+                    dwarf_uid=dwarf_uid,
+                    current_page="mosaic",
+                    query=dict(
+                        context.client.request.query_params
+                    ),
+                )
 
             template = ASSET.read_text(encoding="utf-8")
             style, rest = template.split("</style>", 1)
@@ -91,6 +96,7 @@ def register_mosaic_planner() -> None:
                         panel.dataset.mosaicReady = 'true';
                         const config = {config};
                         {script}
+
                     }})();
                 """)
 

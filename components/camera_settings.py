@@ -184,15 +184,23 @@ def build_camera_settings(session) -> None:
     poll automatically here)."""
     dwarf_type = config_to_dwarf_id_str(session.config.dwarf_model_id) or "2"
 
-    with ui.card().classes("w-full p-4"), ui.column().classes("w-full gap-2") as container:
-        with ui.row().classes("items-center justify-between w-full"):
-            ui.label(t("camera_settings")).classes("text-sm text-grey-6 ads-inner-title")
-            ui.button(
-                icon="refresh",
-                on_click=lambda: _reload(session, dwarf_type, container),
-            ).props("flat round dense")
+    with ui.card().classes("ads-form-card ads-camera-settings w-full"):
+        with ui.column().classes("ads-form-body w-full"):
+            with ui.row().classes("ads-form-header w-full"):
+                ui.label(t("camera_settings")).classes(
+                    "ads-form-title text-sm text-grey-6 ads-inner-title"
+                )
+                ui.button(
+                    icon="refresh",
+                    on_click=lambda: _reload(session, dwarf_type, container),
+                ).props("flat round dense").classes(
+                    "ads-form-refresh"
+                )
 
-        _render_rows(session, dwarf_type, container)
+            container = ui.column().classes(
+                "ads-form-sections w-full"
+            )
+            _render_rows(session, dwarf_type, container)
 
 
 def _render_rows(session, dwarf_type: str, container: ui.column) -> None:
@@ -219,49 +227,57 @@ def _camera_row(session, camera: str, dwarf_type: str) -> None:
 
     label = t("camera_tele") if camera == "tele" else t("camera_wide")
 
-    with ui.row().classes("w-full items-center gap-2"):
-        ui.label(label).classes("text-xs text-grey-6 w-12 shrink-0")
+    with ui.column().classes("ads-form-section w-full"):
+        with ui.row().classes("ads-form-section-header"):
+            ui.icon(
+                "videocam"
+            ).classes("ads-form-section-icon")
+            ui.label(label).classes(
+                "ads-form-section-title"
+            )
 
-        ui.select(
-            _exposure_names(camera, dwarf_type),
-            value=exposure_info["name"] if exposure_info else None,
-            label=t("exposure"),
-            on_change=lambda e, cam=camera: _handle_set_exposure(
-                session, cam, dwarf_type, e.value
-            ),
-        ).classes("flex-1").props("dense")
+        with ui.element("div").classes("ads-form-grid"):
 
-        ui.number(
-            label=t("gain"),
-            value=int(gain_info["value"]) if gain_info else None,
-            min=gain_min,
-            max=gain_max,
-            step=_GAIN_STEP,
-            on_change=lambda e, cam=camera: _handle_set_gain(session, cam, e.value),
-        ).classes("w-24").props("dense")
-
-        if camera == "tele":
             ui.select(
-                _ir_filter_names(dwarf_type),
-                value=None,
-                label=t("ir_filter"),
-                on_change=lambda e: _handle_set_ir_filter(session, dwarf_type, e.value),
-            ).classes("w-32 grow sm:grow-0").props("dense")
-        else:
-            # Number of frames of a capture started from the Actions (user-
-            # requested Oct 2026) - third on this row, under the tele filter.
-            # Sent on Enter / leaving the field, not at each keystroke.
-            count_info = perform_read_gain_v3(param_id=PARAM_ID_ASTRO_STACK_COUNT_TELE, session=session)
-            count_input = ui.number(
-                label=t("stack_count"),
-                value=int(count_info["value"]) if count_info else None,
-                min=1,
-                max=999,
-                step=1,
-                format="%d",
-            ).classes("w-32 grow sm:grow-0").props("dense").tooltip(t("stack_count_hint"))
-            for event in ("blur", "keydown.enter"):
-                count_input.on(event, lambda _e, field=count_input: _handle_set_stack_count(session, field.value))
+                _exposure_names(camera, dwarf_type),
+                value=exposure_info["name"] if exposure_info else None,
+                label=t("exposure"),
+                on_change=lambda e, cam=camera: _handle_set_exposure(
+                    session, cam, dwarf_type, e.value
+                ),
+            ).classes("ads-form-field").props("outlined dense")
+
+            ui.number(
+                label=t("gain"),
+                value=int(gain_info["value"]) if gain_info else None,
+                min=gain_min,
+                max=gain_max,
+                step=_GAIN_STEP,
+                on_change=lambda e, cam=camera: _handle_set_gain(session, cam, e.value),
+            ).classes("ads-form-field").props("outlined dense")
+
+            if camera == "tele":
+                ui.select(
+                    _ir_filter_names(dwarf_type),
+                    value=None,
+                    label=t("ir_filter"),
+                    on_change=lambda e: _handle_set_ir_filter(session, dwarf_type, e.value),
+                ).classes("ads-form-field ads-form-field-wide").props("outlined dense")
+            else:
+                # Number of frames of a capture started from the Actions (user-
+                # requested Oct 2026) - third on this row, under the tele filter.
+                # Sent on Enter / leaving the field, not at each keystroke.
+                count_info = perform_read_gain_v3(param_id=PARAM_ID_ASTRO_STACK_COUNT_TELE, session=session)
+                count_input = ui.number(
+                    label=t("stack_count"),
+                    value=int(count_info["value"]) if count_info else None,
+                    min=1,
+                    max=999,
+                    step=1,
+                    format="%d",
+                ).classes("ads-form-field ads-form-field-wide").props("outlined dense").tooltip(t("stack_count_hint"))
+                for event in ("blur", "keydown.enter"):
+                    count_input.on(event, lambda _e, field=count_input: _handle_set_stack_count(session, field.value))
 
 
 async def _handle_set_exposure(session, camera: str, dwarf_type: str, name) -> None:

@@ -1,0 +1,98 @@
+{
+  "M31": {
+    "file": "Andromeda Galaxy M31.jpg",
+    "author": "Astrobond",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Andromeda_Galaxy_M31.jpg",
+    "modifications": "Resized and converted to JPEG"
+  },
+  "M42": {
+    "file": "M42 Orion Nebula.jpg",
+    "author": "David Chifiriuc",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:M42_Orion_Nebula.jpg",
+    "modifications": "Resized and converted to JPEG"
+  },
+  "M45": {
+    "file": "Plejades (M45).jpg",
+    "author": "Taavi Niittee",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Plejades_(M45).jpg",
+    "modifications": "Resized and converted to JPEG"
+  },
+  "M33": {
+    "file": "Triangulum Galaxy (Messier 33).jpg",
+    "author": "Kanwar Singh",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Triangulum_Galaxy_(Messier_33).jpg",
+    "modifications": "Resized and converted to JPEG"
+  },
+  "M51": {
+    "file": "Whirlpool-Galaxy-M51.png",
+    "author": "Chuck Ayoub",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Whirlpool-Galaxy-M51.png",
+    "modifications": "Resized and converted to JPEG"
+  },
+  "M81": {
+    "file": "Grand Design Galaxy.png",
+    "author": "Chuck Ayoub",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Grand_Design_Galaxy.png",
+    "modifications": "Resized and converted to JPEG"
+  },
+  "M82": {
+    "file": "M82 - The Cigar Galaxy.jpg",
+    "author": "Avitanshimon",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:M82_-_The_Cigar_Galaxy.jpg",
+    "modifications": "Resized and converted to JPEG"
+  },
+  "M27": {
+    "file": "Dumbbell Nebula (Messier 27).png",
+    "author": "Taavi Niittee",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Dumbbell_Nebula_(Messier_27).png",
+    "modifications": "Resized and converted to JPEG"
+  },
+  "M57": {
+    "file": "The Ring Nebula M57.jpg",
+    "author": "Rawastrodata",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Ring_Nebula_M57.jpg",
+    "modifications": "Resized and converted to JPEG"
+  },
+  "M13": {
+    "file": "M13 (Hercules globular cluster).jpg",
+    "author": "Astrowimp",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:M13_(Hercules_globular_cluster).jpg",
+    "modifications": "Resized and converted to JPEG"
+  },
+  "NGC 7000": {
+    "file": "NGC 7000.jpg",
+    "author": "Antonio Ferretti",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:NGC_7000.jpg",
+    "modifications": "Resized and converted to JPEG"
+  },
+  "NGC 2237": {
+    "file": "Rosette nebula NGC2237 (Giovanni Barbarino).jpg",
+    "author": "g.barbarino",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Rosette_nebula_NGC2237_(Giovanni_Barbarino).jpg",
+    "modifications": "Resized and converted to JPEG"
+  }
+}

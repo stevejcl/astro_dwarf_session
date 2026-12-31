@@ -100,12 +100,80 @@
     <label class="check" id="af-box"><input type="checkbox" id="autofocus" checked> <span data-i="autofocus"></span></label>
   </div>
 
+
+
+<details id="adsCaptureAssistant"
+         class="ads-capture-assistant">
+
+  <summary id="adsCaptureAssistantTitle"></summary>
+
+  <div class="ads-capture-content">
+
+    <div id="adsCaptureContext"
+         class="ads-capture-context"></div>
+
+    <div id="adsCaptureMetrics"
+         class="ads-capture-metrics"
+         hidden>
+
+      <div class="ads-capture-metric">
+        <span id="adsCaptureExposureLabel"></span>
+        <strong id="adsCaptureExposure"></strong>
+      </div>
+
+      <div class="ads-capture-metric">
+        <span id="adsCaptureGainLabel"></span>
+        <strong id="adsCaptureGain"></strong>
+      </div>
+
+      <div class="ads-capture-metric">
+        <span id="adsCaptureFilterLabel"></span>
+        <strong id="adsCaptureFilter"></strong>
+      </div>
+      <div class="ads-capture-metric">
+        <span id="adsCaptureGoalLabel"></span>
+        <strong id="adsCaptureGoal"></strong>
+      </div>
+      <div class="ads-capture-metric">
+        <span id="adsCaptureDurationLabel"></span>
+        <strong id="adsCaptureDuration"></strong>
+      </div>
+      <div class="ads-capture-metric">
+        <span id="adsCaptureCameraLabel"></span>
+        <strong id="adsCaptureCamera"></strong>
+      </div>
+    </div>
+
+    <div id="adsCaptureFraming" class="ads-capture-framing" hidden>
+      <strong id="adsCaptureFramingTitle"></strong>
+      <div id="adsCaptureFramingSize"></div>
+      <div id="adsCaptureFramingField"></div>
+      <div id="adsCaptureFramingAdvice"></div>
+    </div>
+
+    <p id="adsCaptureHint"
+       class="ads-capture-hint"></p>
+
+    <button type="button"
+            id="adsCaptureApply"
+            class="ads-capture-apply"
+            disabled></button>
+
+    <p id="adsCaptureStatus"
+       class="ads-capture-status"
+       role="status"
+       aria-live="polite"></p>
+
+  </div>
+
+</details>
+
   <button class="send" id="send"></button>
   <div id="status"></div>
 </div>
 
 <script>
-const LANG = window.PT_LANG === 'fr' ? 'fr' : 'en';
+const LANG = ["en", "fr", "nl"].includes(window.PT_LANG) ? window.PT_LANG : "en";
 const TXT = {
   en: {
     dwarf: 'Dwarf', send_as: 'Send as', slot: 'Time slot', slots: 'Targets tonight', capture: 'Capture',
@@ -147,6 +215,51 @@ const TXT = {
     busy_pending: 'Le Dwarf est occupé : planning en attente, proposé dès qu’il est libre.',
     sched_ok: 'Planning envoyé au Dwarf.', rejected: 'Le Dwarf a refusé le planning : {r}', failed: 'Échec : {r}',
   },
+  nl: {
+  "dwarf": "DWARF",
+  "send_as": "Versturen als",
+  "slot": "Tijdslot",
+  "slots": "Objecten vannacht",
+  "capture": "Opname",
+  "mode_program": "Programma (Astro Dwarf Session)",
+  "mode_program_hint": "Opgeslagen bij Programma’s; deze applicatie voert het uit wanneer de planner voor de DWARF actief is.",
+  "mode_schedule": "Apparaatplanning (op de DWARF)",
+  "mode_schedule_hint": "Verstuurd naar de DWARF, die de planning zelfstandig uitvoert (Tele-camera).",
+  "start": "Start",
+  "end": "Einde",
+  "camera": "Camera",
+  "exposure": "Belichtingstijd (s)",
+  "gain": "Gain",
+  "filter": "Filter",
+  "autofocus": "Autofocus vóór de opname",
+  "send": "Versturen",
+  "sending": "Versturen…",
+  "capture_defaults": "Opname (standaard voor elk object)",
+  "reset_default": "Terug naar de standaardinstellingen",
+  "no_window": "Vannacht niet boven 25° tijdens de donkere periode: controleer het tijdslot.",
+  "no_slot": "Geen ruimte meer vannacht voor dit object: pas de tijdslots aan of deselecteer een object.",
+  "window": "Beste tijdslot vannacht",
+  "site": "Locatie",
+  "loading": "Apparaten laden…",
+  "none": "Geen DWARF bekend (koppel er eerst een)",
+  "n_targets": "{n} objecten",
+  "offline": "offline",
+  "connected": "verbonden",
+  "busy": "bezig",
+  "bad_slot": "{name}: de eindtijd moet na de begintijd liggen.",
+  "overlap": "{a} en {b}: de tijdslots overlappen.",
+  "no_dwarf": "Kies een DWARF.",
+  "nothing": "Selecteer minstens één object.",
+  "prog_ok": "Programma opgeslagen. Activeer de planner voor de DWARF op zijn pagina om te starten om {t}.",
+  "progs_ok": "{n} programma’s opgeslagen, het eerste om {t}. Activeer de planner voor de DWARF op zijn pagina.",
+  "open_programs": "Pagina Programma’s",
+  "deferred": "Opgeslagen: de DWARF accepteert een planning pas binnen 12 uur voor de start. Automatische synchronisatie vanaf {t} (applicatie actief, DWARF verbonden).",
+  "pending": "DWARF offline: planning in wachtrij, aangeboden bij de volgende verbinding.",
+  "busy_pending": "DWARF bezig: planning in wachtrij, aangeboden zodra hij vrij is.",
+  "sched_ok": "Planning verstuurd naar de DWARF.",
+  "rejected": "De DWARF heeft de planning geweigerd: {r}",
+  "failed": "Mislukt: {r}"
+},
 }[LANG];
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -319,7 +432,19 @@ fetch('/api/dwarfs').then(r => r.json()).then(d => {
   $('dwarf').innerHTML = devices.length ? devices.map(x => '<option value="' + esc(x.dwarfUid) + '">' + esc(x.name) +
     (x.model ? ' (' + esc(x.model) + ')' : '') + ' — ' + (x.connected ? (x.busy ? TXT.busy : TXT.connected) : TXT.offline) + '</option>').join('')
     : '<option value="">' + TXT.none + '</option>';
-  if (prefs.dwarf && devices.some(x => x.dwarfUid === prefs.dwarf)) $('dwarf').value = prefs.dwarf;
+  const requestedDwarf = q.get('dwarf_uid');
+
+  if (
+    requestedDwarf &&
+    devices.some(x => x.dwarfUid === requestedDwarf)
+  ) {
+    $('dwarf').value = requestedDwarf;
+  } else if (
+    prefs.dwarf &&
+    devices.some(x => x.dwarfUid === prefs.dwarf)
+  ) {
+    $('dwarf').value = prefs.dwarf;
+  }
   applyLimits(); updateMode();
 }).catch(e => { $('dwarf').innerHTML = '<option value="">' + esc(fill(TXT.failed, { r: e.message })) + '</option>'; });
 
@@ -397,6 +522,606 @@ $('send').addEventListener('click', async () => {
     status(fill(TXT.failed, { r: e.message || String(e) }), 'err');
   } finally { $('send').disabled = false; }
 });
+
+
+// ============================================================
+// ADS Intelligent Capture Assistant V1.9
+// ============================================================
+
+(function initAdsCaptureAssistant() {
+
+  const element = id => document.getElementById(id);
+
+  const translations = {
+
+    en: {
+      title: 'Intelligent Capture Assistant',
+      exposure: 'Exposure',
+      gain: 'Gain',
+      filter: 'Filter',
+      apply: 'Apply recommended settings',
+      applied: 'Settings applied. Review before sending.',
+      device: 'Select a supported DWARF model first.',
+      unsupported: 'No verified profile for this model.',
+      single: 'The assistant currently supports single-target plans.',
+      wide: 'Switch to Tele to use this assistant.',
+      galaxy: 'Galaxy',
+      emission: 'Emission nebula',
+      reflection: 'Reflection nebula',
+      open_cluster: 'Open star cluster',
+      globular: 'Globular cluster',
+      planetary: 'Planetary nebula',
+      supernova_remnant: 'Supernova remnant',
+      mixed_nebula: 'Cluster with nebulosity',
+      dark_nebula: 'Dark nebula',
+      nebula: 'Unspecified nebula',
+      star: 'Star',
+      unknown: 'Unclassified target',
+      unchanged: 'Unchanged',
+      hint: 'Suggested starting settings. Adjust for tracking, sky brightness and saturation.',
+      duration: 'Available capture window',
+      no_window: 'No valid capture window.',
+      historical: 'The selected capture window has ended.',
+      invalid: 'Recommended values are not available for the current device.',
+      manual: 'Capture duration and frame count remain unchanged.'
+    },
+
+    nl: {
+      title: 'Slimme opnameassistent',
+      exposure: 'Belichting',
+      gain: 'Gain',
+      filter: 'Filter',
+      apply: 'Aanbevolen instellingen toepassen',
+      applied: 'Instellingen toegepast. Controleer voor het versturen.',
+      device: 'Selecteer eerst een ondersteund DWARF-model.',
+      unsupported: 'Geen gecontroleerd profiel voor dit model.',
+      single: 'De assistent ondersteunt voorlopig een object per planning.',
+      wide: 'Schakel naar Tele om de assistent te gebruiken.',
+      galaxy: 'Sterrenstelsel',
+      emission: 'Emissienevel',
+      reflection: 'Reflectienevel',
+      open_cluster: 'Open sterrenhoop',
+      globular: 'Bolvormige sterrenhoop',
+      planetary: 'Planetaire nevel',
+      supernova_remnant: 'Supernovarest',
+      mixed_nebula: 'Sterrenhoop met nevel',
+      dark_nebula: 'Donkere nevel',
+      nebula: 'Nevel (type niet gespecificeerd)',
+      star: 'Ster',
+      unknown: 'Onbekend objecttype',
+      unchanged: 'Ongewijzigd',
+      hint: 'Voorgestelde startinstellingen. Pas aan volgens tracking, hemelhelderheid en verzadiging.',
+      duration: 'Beschikbare opnameperiode',
+      no_window: 'Geen geldig opnametijdslot.',
+      historical: 'De geselecteerde opnameperiode is verstreken.',
+      invalid: 'De voorgestelde waarden zijn niet beschikbaar voor dit toestel.',
+      manual: 'Opnameduur en aantal frames blijven ongewijzigd.'
+    },
+
+    fr: {
+      title: 'Assistant de capture intelligent',
+      exposure: 'Exposition',
+      gain: 'Gain',
+      filter: 'Filtre',
+      apply: 'Appliquer les reglages recommandes',
+      applied: 'Reglages appliques. Verifiez avant envoi.',
+      device: 'Selectionnez un modele DWARF compatible.',
+      unsupported: 'Aucun profil verifie pour ce modele.',
+      single: 'Assistant disponible pour une seule cible.',
+      wide: 'Selectionnez Tele pour utiliser cet assistant.',
+      galaxy: 'Galaxie',
+      emission: "Nebuleuse d'emission",
+      reflection: 'Nebuleuse par reflexion',
+      open_cluster: 'Amas ouvert',
+      globular: 'Amas globulaire',
+      planetary: 'Nebuleuse planetaire',
+      supernova_remnant: 'Rémanent de supernova',
+      mixed_nebula: 'Amas avec nébulosité',
+      dark_nebula: 'Nébuleuse obscure',
+      nebula: 'Nébuleuse non précisée',
+      star: 'Étoile',
+      unknown: 'Objet non classe',
+      unchanged: 'Inchange',
+      hint: 'Reglages de depart. Adaptez selon le suivi et la luminosite du ciel.',
+      duration: 'Creneau disponible',
+      no_window: 'Aucun creneau valide.',
+      historical: 'Le creneau selectionne est termine.',
+      invalid: 'Reglages indisponibles pour cet appareil.',
+      manual: 'Duree et nombre de poses inchanges.'
+    }
+
+  };
+
+  const requestedLanguage =
+    q.get('lang') ||
+    window.PT_LANG ||
+    LANG ||
+    'en';
+
+  const lang = String(requestedLanguage)
+    .toLowerCase()
+    .split('-')[0];
+
+  const labels =
+    translations[lang] || translations.en;
+
+  const framingLabels = ({
+    en: {goal:'Indicative integration goal', available:'Available window', camera:'Camera', title:'Field of view and framing', size:'Catalogue major axis', field:'Estimated Tele field', unknownSize:'Catalogue size unavailable.', unknownField:'No verified Tele field for this model.', unknownAdvice:'Reliable framing advice unavailable. Check framing manually.', small:'Single frame likely fits with margin.', large:'Consider mosaic framing; the estimated extent exceeds the Tele diagonal. Wide has a different field.', middle:'Check orientation and margins; a mosaic may help.', multiNight:'The integration goal may span multiple nights; it is not the actual integration time.', notSet:'Not assessed'},
+    nl: {goal:'Indicatief integratiedoel', available:'Beschikbare periode', camera:'Camera', title:'Beeldveld en kadrering', size:'Grootste objectas (catalogus)', field:'Geschat Tele-beeldveld', unknownSize:'Objectgrootte niet beschikbaar.', unknownField:'Geen gecontroleerd Tele-beeldveld voor dit model.', unknownAdvice:'Geen betrouwbaar kadreringsadvies mogelijk. Controleer het beeldveld handmatig.', small:'Gewone opname past waarschijnlijk met marge.', large:'Overweeg een mozaïek: de geschatte omvang is groter dan de Tele-diagonaal. Wide heeft een ander beeldveld.', middle:'Controleer oriëntatie en marges; een mozaïek kan helpen.', multiNight:'Het integratiedoel kan over meerdere nachten lopen; dit is niet de werkelijke integratietijd.', notSet:'Niet beoordeeld'},
+    fr: {goal:'Objectif indicatif d’intégration', available:'Créneau disponible', camera:'Caméra', title:'Champ et cadrage', size:'Grand axe (catalogue)', field:'Champ Tele estimé', unknownSize:'Taille indisponible dans le catalogue.', unknownField:'Aucun champ Tele vérifié pour ce modèle.', unknownAdvice:'Conseil de cadrage non fiable. Vérifiez le cadrage manuellement.', small:'Une seule image devrait convenir avec marge.', large:'Envisagez une mosaïque : la taille estimée dépasse la diagonale Tele. Wide a un champ différent.', middle:'Vérifiez orientation et marges ; une mosaïque peut aider.', multiNight:'L’objectif peut être réparti sur plusieurs nuits ; il ne s’agit pas du temps d’intégration réel.', notSet:'Non évalué'}
+  })[lang] || null;
+  const framing = framingLabels || ({goal:'Integration goal', available:'Available window', camera:'Camera', title:'Field of view and framing', size:'Catalogue major axis', field:'Estimated Tele field', unknownSize:'Size unavailable.', unknownField:'Field unavailable.', unknownAdvice:'Check framing manually.', small:'Single frame likely fits.', large:'Consider mosaic framing.', middle:'Check orientation and margins.', multiNight:'The integration goal may span nights.', notSet:'Not assessed'});
+
+  const ids = {
+    M31: 'galaxy',
+    M33: 'galaxy',
+    M51: 'galaxy',
+    M81: 'galaxy',
+    M82: 'galaxy',
+    M42: 'emission',
+    M45: 'reflection',
+    M13: 'globular',
+    M27: 'planetary',
+    M57: 'planetary',
+    NGC7000: 'emission',
+    NGC2237: 'emission'
+  };
+
+  const profiles = {
+    galaxy: {
+      exposure: 30,
+      gain: 80,
+      filter: 'Astro Filter'
+    },
+    emission: {
+      exposure: 30,
+      gain: 80,
+      filter: 'Duo-Band Filter'
+    },
+    reflection: {
+      exposure: 15,
+      gain: 80,
+      filter: 'Astro Filter'
+    },
+    open_cluster: {
+      exposure: 15,
+      gain: 80,
+      filter: 'Astro Filter'
+    },
+    globular: {
+      exposure: 15,
+      gain: 80,
+      filter: 'Astro Filter'
+    },
+    planetary: {
+      exposure: 15,
+      gain: 80,
+      filter: 'Duo-Band Filter'
+    },
+    supernova_remnant: {exposure: 30, gain: 80, filter: 'Astro Filter'},
+    mixed_nebula: {exposure: 15, gain: 80, filter: 'Astro Filter'},
+    dark_nebula: {exposure: 30, gain: 80, filter: 'Astro Filter'},
+    nebula: {exposure: 15, gain: 80, filter: 'Astro Filter'},
+    star: {exposure: 5, gain: 20, filter: 'Astro Filter'},
+    unknown: {
+      exposure: 15,
+      gain: 80,
+      filter: 'Astro Filter'
+    }
+  };
+
+  const panel = element('adsCaptureAssistant');
+  const applyButton = element('adsCaptureApply');
+  const metrics = element('adsCaptureMetrics');
+  const context = element('adsCaptureContext');
+  const hint = element('adsCaptureHint');
+  const statusLabel = element('adsCaptureStatus');
+  const framingPanel = element('adsCaptureFraming');
+  element('adsCaptureGoalLabel').textContent = framing.goal;
+  element('adsCaptureDurationLabel').textContent = framing.available;
+  element('adsCaptureCameraLabel').textContent = framing.camera;
+  element('adsCaptureFramingTitle').textContent = framing.title;
+
+  element('adsCaptureAssistantTitle').textContent =
+    labels.title;
+
+  element('adsCaptureExposureLabel').textContent =
+    labels.exposure;
+
+  element('adsCaptureGainLabel').textContent =
+    labels.gain;
+
+  element('adsCaptureFilterLabel').textContent =
+    labels.filter;
+
+  applyButton.textContent = labels.apply;
+
+  function normalizeId(value) {
+    const text = String(value || '').trim();
+    const match = /^(M|NGC|IC|HIP|C|B|CR|MEL|UGC|H)[\s_-]*0*(\d+)([A-Za-z]?)$/i.exec(text);
+    return match ? match[1].toUpperCase() + match[2].replace(/^0+(?=\d)/, '') + match[3].toUpperCase() : text;
+  }
+
+  function supportedValue(requested, values) {
+
+    const valid = values
+      .map(Number)
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b);
+
+    if (!valid.length) {
+      return null;
+    }
+
+    const below = valid.filter(
+      value => value <= requested
+    );
+
+    return below.length
+      ? below[below.length - 1]
+      : valid[0];
+
+  }
+
+  function durationText(minutes) {
+
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+
+    const hourUnit = lang === 'nl' ? 'u' : 'h';
+    return hours
+      ? `${hours}${hourUnit} ${String(rest).padStart(2, '0')}m`
+      : `${rest}m`;
+
+  }
+
+  function captureWindow() {
+
+    if (TARGETS.length !== 1) {
+      return null;
+    }
+
+    const target = TARGETS[0];
+
+    const start = target.slotStart;
+    const end = target.slotEnd;
+
+    if (
+      !(start instanceof Date) ||
+      !(end instanceof Date) ||
+      !Number.isFinite(start.getTime()) ||
+      !Number.isFinite(end.getTime()) ||
+      end <= start
+    ) {
+      return null;
+    }
+
+    return {
+      start,
+      end,
+      minutes: Math.floor(
+        (end.getTime() - start.getTime()) / 60000
+      )
+    };
+
+  }
+
+  function unavailable(reason) {
+
+    return {
+      available: false,
+      reason
+    };
+
+  }
+
+  function recommendation() {
+
+    if (MULTI || TARGETS.length !== 1) {
+      return unavailable(labels.single);
+    }
+
+    const uid = element('dwarf').value;
+
+    const device = devices.find(
+      item => String(item.dwarfUid) === String(uid)
+    );
+
+    if (!device) {
+      return unavailable(labels.device);
+    }
+
+    const model = device.model;
+
+    // Never use the existing unknown-model fallback
+    // for automatic recommendations.
+
+    if (
+      !Object.prototype.hasOwnProperty.call(
+        LIMITS,
+        model
+      )
+    ) {
+      return unavailable(labels.unsupported);
+    }
+
+    // Native schedules already use Tele.
+    // Ordinary Wide-camera programs are excluded.
+
+    if (
+      mode() !== 'schedule' &&
+      element('camera').value !== 'tele'
+    ) {
+      return unavailable(labels.wide);
+    }
+
+    const target = TARGETS[0];
+
+    const meta = window.PT_ADS_TARGET;
+    const matching = meta && normalizeId(meta.id) === normalizeId(target.id)
+      && Math.abs(meta.ra - target.ra) <= 1e-8 && Math.abs(meta.dec - target.dec) <= 1e-8;
+    const sharedType = matching && Object.prototype.hasOwnProperty.call(profiles, meta.type)
+      ? meta.type : 'unknown';
+    const key = normalizeId(target.id);
+    const type = Object.prototype.hasOwnProperty.call(ids, key) ? ids[key] : sharedType;
+
+    const profile = profiles[type];
+    const allowed = LIMITS[model];
+
+    const exposure = supportedValue(
+      profile.exposure,
+      allowed.exp
+    );
+
+    const gain = supportedValue(
+      profile.gain,
+      allowed.gain
+    );
+
+    let filter = null;
+
+    if (
+      usesFilter() &&
+      allowed.filters.some(
+        item => item[0] === profile.filter
+      )
+    ) {
+      filter = profile.filter;
+    }
+
+    if (exposure === null || gain === null) {
+      return unavailable(labels.invalid);
+    }
+
+    const capturePeriod = captureWindow();
+
+    return {
+      available: true,
+      model,
+      type,
+      exposure,
+      gain,
+      filter,
+      window: capturePeriod,
+      size: matching ? meta.size : null
+    };
+
+  }
+
+  function refreshAssistant() {
+
+    const data = recommendation();
+
+    metrics.hidden = !data.available;
+    framingPanel.hidden = !data.available;
+    applyButton.disabled = !data.available;
+
+    statusLabel.textContent = '';
+
+    if (!data.available) {
+
+      context.textContent = data.reason;
+      hint.textContent = '';
+
+      return;
+
+    }
+
+    context.textContent =
+      data.model + ' | ' + labels[data.type];
+
+    element('adsCaptureExposure').textContent =
+      data.exposure + ' s';
+
+    element('adsCaptureGain').textContent =
+      String(data.gain);
+
+    element('adsCaptureFilter').textContent =
+      data.filter
+        ? data.filter.replace(' Filter', '')
+        : labels.unchanged;
+
+    const goals = {galaxy: [120,240], emission: [120,240], reflection: [120,240],
+      open_cluster: [30,90], globular: [60,120], planetary: [60,120],
+      supernova_remnant: [120,240], dark_nebula: [120,240], mixed_nebula: [60,180]};
+    const goal = goals[data.type];
+    element('adsCaptureGoal').textContent = goal
+      ? goal.map(durationText).join(' – ') : framing.notSet;
+    element('adsCaptureDuration').textContent = data.window
+      ? durationText(data.window.minutes) : framing.notSet;
+    element('adsCaptureCamera').textContent = 'Tele';
+
+    const sizeKnown = Number.isFinite(data.size) && data.size > 0;
+    const fov = {'Dwarf 3':[2.93,1.65], 'Dwarf Mini':[2.13,1.20]}[data.model];
+    element('adsCaptureFramingSize').textContent = sizeKnown
+      ? framing.size + ': ' + data.size.toFixed(1) + '′' : framing.unknownSize;
+    element('adsCaptureFramingField').textContent = fov
+      ? framing.field + ': ' + fov.map(v => v.toFixed(2) + '°').join(' × ') : framing.unknownField;
+    let advice = framing.unknownAdvice;
+    if (sizeKnown && fov) {
+      advice = data.size <= 0.8 * Math.min(...fov) * 60 ? framing.small
+        : data.size > Math.hypot(...fov) * 60 ? framing.large : framing.middle;
+    }
+    element('adsCaptureFramingAdvice').textContent = advice;
+
+    let description = labels.hint;
+    if (goal) description += ' ' + framing.multiNight;
+    if (data.window) {
+      if (data.window.end.getTime() <= Date.now()) {
+        description += ' ' + labels.historical;
+        applyButton.disabled = true;
+      }
+    } else {
+      description += ' ' + labels.no_window;
+    }
+
+    hint.textContent = description;
+
+  }
+
+  function optionExists(id, value) {
+
+    return Array.from(
+      element(id).options
+    ).some(
+      option => option.value === String(value)
+    );
+
+  }
+
+  function applyRecommendation() {
+
+    // Recompute from the current device and camera.
+    // Never use stale recommendation state.
+
+    const data = recommendation();
+
+    if (!data.available) {
+
+      refreshAssistant();
+      return;
+
+    }
+
+    if (
+      data.window &&
+      data.window.end.getTime() <= Date.now()
+    ) {
+
+      refreshAssistant();
+      return;
+
+    }
+
+    // Validate ALL proposed values before changing
+    // any existing capture settings.
+
+    if (
+      !optionExists('exposure', data.exposure) ||
+      !optionExists('gain', data.gain) ||
+      (
+        data.filter !== null &&
+        !optionExists('filter', data.filter)
+      )
+    ) {
+
+      statusLabel.textContent = labels.invalid;
+      return;
+
+    }
+
+    element('exposure').value =
+      String(data.exposure);
+
+    element('gain').value =
+      String(data.gain);
+
+    if (data.filter !== null) {
+
+      element('filter').value =
+        data.filter;
+
+    }
+
+    for (const id of [
+      'exposure',
+      'gain',
+      'filter'
+    ]) {
+
+      if (id === 'filter' && data.filter === null) {
+        continue;
+      }
+
+      element(id).dispatchEvent(
+        new Event('change', { bubbles: true })
+      );
+
+    }
+
+    // Do not change camera mode, autofocus, target,
+    // start time, end time or frame count.
+    // Do not call the Send button or any API.
+
+    refreshAssistant();
+
+    statusLabel.textContent =
+      labels.applied + ' ' + labels.manual;
+
+  }
+
+  applyButton.addEventListener(
+    'click',
+    applyRecommendation
+  );
+
+  panel.addEventListener(
+    'toggle',
+    refreshAssistant
+  );
+
+  element('dwarf').addEventListener(
+    'change',
+    refreshAssistant
+  );
+
+  element('camera').addEventListener(
+    'change',
+    refreshAssistant
+  );
+
+  element('targets').addEventListener(
+    'change',
+    refreshAssistant
+  );
+
+  document.querySelectorAll(
+    'input[name=mode]'
+  ).forEach(input => {
+
+    input.addEventListener(
+      'change',
+      refreshAssistant
+    );
+
+  });
+
+  // Device options arrive asynchronously from /api/dwarfs.
+
+  const observer = new MutationObserver(
+    refreshAssistant
+  );
+
+  observer.observe(
+    element('dwarf'),
+    { childList: true }
+  );
+
+  refreshAssistant();
+
+})();
+
+
 </script>
 </body>
 </html>

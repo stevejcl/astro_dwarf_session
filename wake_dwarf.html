@@ -118,7 +118,7 @@
 </div>
 
 <script>
-const LANG = window.WD_LANG === "fr" ? "fr" : "en";
+const LANG = ["en", "fr", "nl"].includes(window.WD_LANG) ? window.WD_LANG : "en";
 const DEVICES = Array.isArray(window.WD_DEVICES) ? window.WD_DEVICES : [];
 const SITES = (Array.isArray(window.WD_SITES) ? window.WD_SITES : []).filter(s => s.ssid && s.pwd);
 const TEXTS = {
@@ -284,6 +284,53 @@ const TEXTS = {
     https_link: "Plus simple : ouvrir cette page en HTTPS",
     https_hint: "(certificat à installer une fois : Réglages de l'app, HTTPS pour les téléphones)",
   },
+  nl: {
+  "title": "Een DWARF wekken (hotspot)",
+  "subtitle": "Wanneer de DWARF niet meer antwoordt via het thuisnetwerk: gebruik deze telefoon dicht bij de DWARF. Bluetooth schakelt hem naar zijn eigen wifi-hotspot om hem te wekken. Daarna maakt hij opnieuw verbinding met het thuisnetwerk (of gebruik stap twee).",
+  "no_ble_title": "Bluetooth niet beschikbaar in deze browser",
+  "no_ble_android": "Android (Chrome): Bluetooth is alleen toegestaan op een beveiligde pagina. Open dit adres in een nieuw tabblad:",
+  "no_ble_origin": "Activeer de optie en voeg dit adres toe:",
+  "no_ble_relaunch": "Tik daarna op Relaunch en keer terug naar deze pagina. Dit hoeft slechts eenmaal per telefoon.",
+  "no_ble_ios": "iPhone: Safari ondersteunt geen Bluetooth voor webpagina’s. Open deze pagina in de Bluefy-browser (App Store).",
+  "copy": "Kopiëren",
+  "copied": "Gekopieerd",
+  "dwarf": "DWARF",
+  "any_dwarf": "Een willekeurige DWARF (kies in de Bluetooth-lijst)",
+  "ble_psd": "Bluetooth-wachtwoord",
+  "band": "Wifi-band hotspot",
+  "band_24": "2,4 GHz (groter bereik)",
+  "band_5": "5 GHz",
+  "close_app": "Sluit eerst de officiële DWARF-app: de DWARF accepteert slechts één Bluetooth-verbinding.",
+  "wake_button": "Wekken (hotspot)",
+  "sta_title": "Terug naar het thuisnetwerk (optioneel)",
+  "sta_hint": "Als de DWARF na een minuut niet zelf opnieuw verbinding maakt met het thuisnetwerk: stuur onderstaande netwerkgegevens naar hem (STA-modus), zoals bij Bluetooth-koppeling.",
+  "ssid": "Wifi-netwerk (SSID)",
+  "pwd": "Wifi-wachtwoord",
+  "sta_button": "Terug naar het thuisnetwerk",
+  "choose": "Kies de DWARF in de Bluetooth-lijst…",
+  "expected": "verwacht: {name}",
+  "connecting": "Verbinden met {name}…",
+  "connected": "Bluetooth verbonden.",
+  "config": "Huidige modus: {mode}{ssid}{ip}",
+  "mode_sta": "thuisnetwerk (STA)",
+  "mode_ap": "hotspot",
+  "mode_unknown": "niet geconfigureerd",
+  "bad_psd": "Geweigerd door de DWARF (code {code}) — controleer het Bluetooth-wachtwoord.",
+  "sending_ap": "Overschakelen naar hotspotmodus…",
+  "ap_ok": "Hotspot actief — de DWARF is wakker.",
+  "hotspot": "Zijn wifi: {ssid}{pwd}. Maak indien nodig via de wifi-instellingen van deze telefoon verbinding om het wekken te voltooien en keer daarna terug naar het thuisnetwerk.",
+  "hotspot_pwd": " — wachtwoord {pwd}",
+  "ap_err": "Hotspotmodus geweigerd (code {code}).",
+  "sending_sta": "Thuisnetwerkgegevens versturen…",
+  "sta_ok": "Opnieuw verbonden met het thuisnetwerk — IP {ip}.",
+  "sta_ip_changed": "Het IP-adres is gewijzigd (was {old}): werk het bij in Dwarfium Lite (Instellingen > IP-adres handmatig bijwerken) of gebruik Bluetooth forceren op de pc.",
+  "sta_err": "Thuisnetwerk geweigerd (code {code}) — controleer de netwerknaam en het wachtwoord.",
+  "sta_missing": "Voer het wifi-netwerk en het wachtwoord in.",
+  "timeout": "Geen antwoord van de DWARF.",
+  "cancelled": "Geen DWARF gekozen.",
+  "error": "Bluetooth-fout: {error}",
+  "done": "Bluetooth-verbinding verbroken. Maak over een minuut opnieuw verbinding vanuit Dwarfium Lite."
+},
 };
 function t(key, vars) {
   let s = (TEXTS[LANG][key] ?? TEXTS.en[key] ?? key);

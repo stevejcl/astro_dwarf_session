@@ -1021,3 +1021,26 @@ TRANSLATIONS.update({
     "section_program_title": "Lancer un programme",
 })
 # END themes: section titles and theme picker
+
+# Localized navigation and diagnostic UI labels
+TRANSLATIONS.update({'nav_explorer': 'Explorateur',
+ 'plan_target_asset_missing': 'Fichier HTML du planificateur de cibles introuvable.',
+ 'logs_lan_access': '📡 Accès réseau local : http://{ip}:{port}',
+ 'motor_axis_advanced': 'Positionnement des axes moteurs (avancé)',
+ 'motor_axis_label': 'Axe',
+ 'motor_axis_rotation': 'Rotation (id=1)',
+ 'motor_axis_pitch': 'Inclinaison (id=2)',
+ 'motor_axis_target_angle': 'Angle cible (°)',
+ 'motor_axis_speed': 'Vitesse (°/s)',
+ 'motor_axis_move_sent': 'Commande de déplacement envoyée.',
+ 'motor_axis_move_failed': 'Échec du déplacement - consultez le journal de l’application.',
+ 'motor_axis_read_failed': 'Impossible de lire la position - consultez le journal de l’application.',
+ 'motor_axis_current_position': 'Position actuelle : {position:.2f}°',
+ 'motor_axis_reset_sent': 'Commande de réinitialisation envoyée.',
+ 'motor_axis_reset_failed': 'Échec de la réinitialisation - consultez le journal de l’application.',
+ 'motor_axis_run_to': 'Aller à',
+ 'motor_axis_get_position': 'Lire la position',
+ 'motor_axis_reset': 'Réinitialiser l’axe',
+ 'motor_axis_diagnostic_hint': 'Outil de diagnostic, non destiné à une utilisation courante. Angles de '
+                               'référence D2/D3 : rotation 158,6°/158°, inclinaison 150,5°/169° - aucun '
+                               'angle confirmé pour le Mini.'})

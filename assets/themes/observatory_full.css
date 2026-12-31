@@ -13,3 +13,58 @@
   /* (a button keeps its own size: only its margin) */
   margin-left: 1rem; margin-right: 1rem; width: calc(100% - 2rem) !important;
 }
+
+
+/* Dashboard width containment */
+.ads-dashboard {
+    width: 100%;
+    max-width: none !important;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-inline: 12px !important;
+}
+
+.ads-dashboard > .ads-device-grid {
+    width: 100% !important;
+    max-width: 100%;
+    margin-inline: 0 !important;
+    box-sizing: border-box;
+}
+
+.ads-dashboard > .ads-banner,
+.ads-dashboard > .ads-pageheader {
+    width: 100%;
+    max-width: 100%;
+    margin-inline: 0;
+    box-sizing: border-box;
+}
+
+
+/* Session width containment */
+
+.ads-session {
+    width: 100%;
+    max-width: none !important;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-inline: 12px !important;
+}
+
+.ads-session > .ads-banner,
+.ads-session > .ads-session-navigation,
+.ads-session > .ads-session-stage {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-inline: 0;
+    box-sizing: border-box;
+}
+
+
+/* Full width application shell */
+
+.ads-shell-page {
+    max-width: none;
+    width: 100%;
+    padding: 12px;
+}

@@ -43,30 +43,65 @@ body .nicegui-content { background: var(--ads-page-bg) !important; }
 
 /* ---- brand banner: sky gradient + stars; a picture <id>_banner.webp in assets/themes/ is laid on the right */
 .ads-banner {
-  display: block; position: relative; overflow: hidden; width: 100%; min-height: 112px;
-  border-radius: 22px; color: #fff; box-shadow: var(--ads-shadow);
-  background:
-    radial-gradient(circle at 12% 30%, rgba(255,255,255,.9) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 27% 70%, rgba(255,255,255,.7) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 41% 22%, rgba(255,255,255,.6) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 63% 80%, rgba(255,255,255,.8) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 78% 18%, rgba(255,255,255,.7) 0 1px, transparent 1.5px),
-    linear-gradient(115deg, #06101d 0%, #0b2238 55%, #123552 100%);
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 128px;
+  border-radius: var(--ads-radius);
+  color: #eff8ff;
+  background: linear-gradient(
+    110deg, #06101d, #102c46 60%, #081622
+  );
+  box-shadow: var(--ads-shadow);
 }
 .ads-banner::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: var(--ads-banner-image, none); background-size: cover; background-position: right center;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(6, 16, 29, .92) 0%,
+      rgba(6, 16, 29, .45) 50%,
+      rgba(6, 16, 29, .08) 100%
+    ),
+    var(--ads-banner-image, none);
+  background-size: cover;
+  background-position: center, right center;
 }
 .ads-banner-brand {
-  position: relative; padding: 34px 32px; font-size: clamp(1.6rem, 4.2vw, 2.3rem); font-weight: 800;
-  letter-spacing: -.02em; text-shadow: 0 2px 14px rgba(0,0,0,.55);
+  position: relative;
+  z-index: 1;
+  padding: 24px;
+  font-family: system-ui, sans-serif;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+  text-align: center;
+  color: #f1f8ff;
+  text-shadow: 0 3px 18px rgba(0,0,0,.65);
 }
-.ads-banner-brand span { color: #2ee6b6; }
+.ads-banner-brand span {
+  color: #2ee6b6;
+}
 
 /* ---- page header (dashboard): a panel with the kicker above the title */
 .ads-pageheader {
-  background: var(--astro-panel); border: 1px solid var(--astro-border); border-radius: var(--ads-radius);
-  padding: 14px 18px; box-shadow: var(--ads-shadow);
+  background: var(--astro-panel);
+  color: var(--astro-text);
+  border: 1px solid var(--astro-border);
+  border-radius: var(--ads-radius);
+  padding: 14px 18px;
+  gap: 12px;
+  flex-wrap: wrap;
+  box-shadow: var(--ads-shadow);
 }
 .ads-kicker {
   display: block; font: 600 .66rem/1.1 ui-monospace, Consolas, monospace;
@@ -78,7 +113,19 @@ body .nicegui-content { background: var(--ads-page-bg) !important; }
 }
 
 /* ---- device card: an accent line along the top */
-.ads-devcard { position: relative; overflow: hidden; border-radius: var(--ads-radius); box-shadow: var(--ads-shadow); background: var(--astro-panel); }
+.ads-devcard {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--astro-border);
+  border-radius: var(--ads-radius);
+  box-shadow: var(--ads-shadow);
+  background: var(--astro-panel);
+  color: var(--astro-text);
+  padding: 18px;
+  transition:
+    border-color .18s ease,
+    box-shadow .18s ease;
+}
 .ads-devcard::before {
   content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
   background: linear-gradient(90deg, #2ee6b6, var(--ads-accent), transparent);
@@ -96,3 +143,1238 @@ body .nicegui-content { background: var(--ads-page-bg) !important; }
 .ads-page .q-tabs { border-bottom: 1px solid var(--astro-border); }
 .ads-page .q-tab--active { color: var(--ads-accent); }
 .ads-page > .text-xl { letter-spacing: -.01em; }
+
+
+/* ==========================================================
+   Observatory - dashboard visual identity
+   ========================================================== */
+
+.ads-device-card:hover {
+  border-color: var(--ads-accent);
+}
+
+.ads-device-card-header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--astro-border);
+}
+
+.ads-device-card-content {
+  padding: 8px 0;
+}
+
+.ads-device-card-identity .font-medium {
+  color: var(--astro-text);
+  font-weight: 750;
+}
+
+.ads-device-card-actions .q-btn {
+  color: var(--astro-muted);
+  border-radius: 10px;
+}
+
+.ads-device-card-actions .q-btn:hover {
+  color: var(--ads-accent);
+  background: color-mix(
+    in srgb, var(--ads-accent) 12%, transparent
+  );
+}
+
+.ads-device-card-telemetry {
+  color: var(--astro-text);
+}
+
+.ads-device-card-status {
+  padding-top: 6px;
+}
+
+body.body--dark .ads-device-card {
+  background: linear-gradient(
+    145deg, #192c40, #142236
+  );
+}
+
+
+
+/* Responsive astronomical branding */
+@media (max-width: 849px) {
+  .ads-banner {
+    min-height: 112px;
+  }
+}
+
+@media (max-width: 600px) {
+  .ads-banner {
+    min-height: 96px;
+  }
+
+  .ads-banner-brand {
+    padding: 16px;
+    font-size: clamp(1.5rem, 6vw, 2rem);
+  }
+
+  .ads-device-card {
+    padding: 12px;
+  }
+
+  .ads-pageheader {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ads-device-card {
+    transition: none;
+  }
+}
+
+
+/* ==========================================================
+   Observatory - device card visual refinement
+   ========================================================== */
+
+.ads-device-card-idle-layout {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(12px, 3cqw, 28px);
+}
+
+.ads-device-card-idle-layout > .q-img {
+    width: clamp(100px, 40cqw, 200px);
+    height: auto;
+    max-width: 100%;
+    flex-shrink: 0;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.ads-device-card-idle .ads-device-card-telemetry {
+    align-items: flex-start;
+    min-width: 0;
+    gap: 9px;
+}
+
+.ads-device-card .ads-device-card-telemetry
+.q-label:not(.text-red-6) {
+    color: var(--astro-text) !important;
+    font-weight: 550;
+    line-height: 1.4;
+}
+
+.ads-device-card .ads-device-card-telemetry
+.q-label.text-red-6 {
+    color: var(--ads-telemetry-warning-color) !important;
+}
+
+.ads-device-card-telemetry .font-medium {
+    font-weight: 750;
+}
+
+.ads-device-card-identity .text-grey-6 {
+    color: var(--astro-muted) !important;
+}
+
+
+/* Telemetry presentation */
+
+.ads-telemetry-icon {
+    width: 1.45em;
+    height: 1.45em;
+    flex-shrink: 0;
+}
+
+.ads-telemetry-icon .ads-telemetry-material {
+    display: none;
+}
+
+.ads-telemetry-icon .ads-telemetry-vector {
+    display: block;
+}
+
+/* Theme-controlled telemetry colors */
+
+:root {
+    --ads-telemetry-battery-color: #21834f;
+    --ads-telemetry-temperature-color: #b36b12;
+    --ads-telemetry-storage-color: #007ba4;
+    --ads-telemetry-warning-color: #dc2626;
+}
+
+body.body--dark {
+    --ads-telemetry-battery-color: #60d887;
+    --ads-telemetry-temperature-color: #ffb347;
+    --ads-telemetry-storage-color: #64d9f8;
+    --ads-telemetry-warning-color: #ff7272;
+}
+
+.ads-telemetry-battery {
+    --ads-telemetry-color: var(--ads-telemetry-battery-color);
+}
+
+.ads-telemetry-temperature {
+    --ads-telemetry-color: var(--ads-telemetry-temperature-color);
+}
+
+.ads-telemetry-storage {
+    --ads-telemetry-color: var(--ads-telemetry-storage-color);
+}
+
+:is(.ads-device-card, .ads-instrument-card) .ads-telemetry-icon.text-red-6 {
+    --ads-telemetry-color: var(--ads-telemetry-warning-color);
+}
+
+/* Apply colors directly to the SVG geometry */
+
+:is(.ads-device-card, .ads-instrument-card) .ads-telemetry-icon
+.ads-telemetry-vector svg {
+    color: var(--ads-telemetry-color) !important;
+    stroke: var(--ads-telemetry-color) !important;
+}
+
+:is(.ads-device-card, .ads-instrument-card) .ads-telemetry-icon
+.ads-telemetry-vector svg :is(rect, path, circle, line, g) {
+    stroke: var(--ads-telemetry-color) !important;
+}
+
+/* Charging bolt remains yellow */
+
+:is(.ads-device-card, .ads-instrument-card) .ads-telemetry-vector svg .ads-battery-bolt {
+    fill: #facc15 !important;
+    stroke: #ca8a04 !important;
+    stroke-width: .6;
+    stroke-linejoin: round;
+}
+
+/* Preserve critical telemetry warnings */
+
+.ads-device-card-telemetry .text-red-6 {
+    color: var(--ads-telemetry-warning-color) !important;
+}
+
+/* Dark-mode status banners */
+
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-green-1,
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-green-50,
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-emerald-50 {
+    background: #153c34 !important;
+    color: #9aebbc !important;
+    border: 1px solid #28654e;
+}
+
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-blue-50 {
+    background: #17354e !important;
+    color: #b4e2ff !important;
+    border: 1px solid #315b7c;
+}
+
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-orange-1,
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-orange-50 {
+    background: #473321 !important;
+    color: #ffd29a !important;
+    border: 1px solid #795730;
+}
+
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-red-1,
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-red-50 {
+    background: #48252d !important;
+    color: #ffb4bd !important;
+    border: 1px solid #81404b;
+}
+
+/* Dashboard header and branding */
+
+.ads-dashboard {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.ads-dashboard .ads-banner {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.ads-dashboard .ads-banner-brand {
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.ads-dashboard .ads-pageheader {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.ads-dashboard .ads-pageheader > .q-row {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Compact cards on small containers */
+
+@container ads-device-card (max-width: 360px) {
+    .ads-device-card-idle-layout {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .ads-device-card-idle .ads-device-card-telemetry {
+        align-items: flex-start;
+    }
+}
+
+
+/* Observatory session identity */
+
+/* Observatory application toolbar */
+
+.ads-toolbar {
+    padding: 8px 12px;
+}
+
+.ads-toolbar .ads-toolbar-button {
+    padding-inline: 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    transition: background-color .15s ease,
+                border-color .15s ease;
+}
+
+.ads-toolbar .ads-toolbar-button:hover {
+    background: rgba(70, 145, 195, .12);
+    border-color: rgba(70, 145, 195, .30);
+}
+
+.ads-toolbar .ads-toolbar-back {
+    padding-inline: 8px;
+    background: rgba(70, 145, 195, .10);
+    border-color: rgba(70, 145, 195, .25);
+}
+
+.ads-toolbar-divider {
+    background: rgba(70, 145, 195, .30);
+}
+
+body.body--dark .ads-toolbar .ads-toolbar-button {
+    color: #9bc9eb !important;
+}
+
+@container adspage (max-width: 480px) {
+    .ads-toolbar .ads-toolbar-button {
+        padding-inline: 8px;
+    }
+}
+
+.ads-session-identity {
+    padding: 16px;
+    gap: 14px;
+    background: rgba(45, 105, 150, .07);
+    border: 1px solid rgba(45, 105, 150, .20);
+    border-radius: 14px;
+}
+
+.ads-session-identity-icon {
+    color: #37799d !important;
+    font-size: 2rem !important;
+}
+
+.ads-session-device-name {
+    color: #19354d !important;
+    font-size: 1.15rem;
+    font-weight: 650;
+}
+
+.ads-session-device-address {
+    color: #526b80 !important;
+    font-size: .8rem;
+    line-height: 1.5;
+}
+
+.ads-session-connection-indicator {
+    font-size: .85rem !important;
+}
+
+.ads-session-connection-actions {
+    padding: 6px 0;
+    gap: 10px;
+}
+
+.ads-session-connection-actions .q-btn {
+    min-height: 38px;
+}
+
+.ads-session-pending-schedule {
+    padding: 10px;
+    border: 1px solid rgba(217, 158, 45, .35);
+    border-radius: 10px;
+}
+
+.ads-session-scope-links {
+    padding: 4px 8px;
+}
+
+/* Observatory session identity: dark mode */
+
+body.body--dark .ads-session-identity {
+    background: rgba(25, 52, 77, .75);
+    border-color: rgba(100, 170, 220, .22);
+}
+
+body.body--dark .ads-session-identity-icon {
+    color: #64d9f8 !important;
+}
+
+body.body--dark .ads-session-device-name {
+    color: #e8f5ff !important;
+}
+
+body.body--dark .ads-session-device-address {
+    color: #9fb9ce !important;
+}
+
+/* Compact session identity */
+
+@container adspage (max-width: 480px) {
+    .ads-session-identity {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .ads-session-navigation {
+        padding: 6px;
+        gap: 4px;
+    }
+
+    .ads-session-identity-icon {
+        font-size: 1.6rem !important;
+    }
+}
+
+
+/* Session connection action contrast */
+
+body.body--dark .ads-session-connection-actions .q-btn.text-negative {
+    color: #ff8585 !important;
+}
+
+body.body--dark .ads-session-connection-actions .q-btn.bg-negative {
+    background: #a83242 !important;
+    color: #ffffff !important;
+}
+
+body.body--dark .ads-session-connection-actions .q-btn.text-negative .q-icon {
+    color: inherit !important;
+}
+
+
+/* Observatory telemetry instruments */
+
+.ads-instrument-card {
+    background: #ffffff;
+    border: 1px solid #cbdce8;
+    border-radius: 12px;
+    box-shadow: none;
+    gap: 8px;
+}
+
+.ads-instrument-card .ads-instrument-icon {
+    font-size: 1.75rem;
+}
+
+.ads-instrument-value {
+    color: #19354d;
+    font-size: clamp(1.2rem, 2cqw, 1.6rem);
+    font-weight: 650;
+}
+
+.ads-instrument-card .ads-instrument-label {
+    color: #526b80 !important;
+    font-size: .8rem;
+}
+
+.ads-instrument-card.is-warning {
+    border-color: var(--ads-telemetry-warning-color);
+}
+
+.ads-instrument-card.is-warning .ads-instrument-value {
+    color: var(--ads-telemetry-warning-color) !important;
+}
+
+body.body--dark .ads-instrument-card {
+    background: #172839;
+    border-color: #29485f;
+}
+
+body.body--dark .ads-instrument-value {
+    color: #e8f5ff;
+}
+
+body.body--dark .ads-instrument-card .ads-instrument-label {
+    color: #a5bbd0 !important;
+}
+
+body.body--dark .ads-instrument-card.is-warning {
+    border-color: #81404b;
+}
+
+
+/* Observatory camera previews */
+
+.ads-camera-card {
+    background: #ffffff;
+    border: 1px solid #cbdce8;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.ads-camera-expansion .q-item {
+    min-height: 48px;
+}
+
+.ads-camera-expansion .q-expansion-item__content {
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.ads-camera-preview {
+    gap: 6px;
+}
+
+.ads-camera-image {
+    background: #050a12;
+    border: 1px solid rgba(80, 145, 190, .25);
+    border-radius: 8px;
+}
+
+.ads-camera-links {
+    padding-top: 4px;
+}
+
+body.body--dark .ads-camera-card {
+    background: #172839;
+    border-color: #29485f;
+}
+
+body.body--dark .ads-camera-expansion .q-item {
+    color: #e8f5ff;
+}
+
+body.body--dark .ads-camera-expansion .q-item__section--avatar {
+    color: #9bc9eb;
+}
+
+body.body--dark .ads-camera-links .q-btn {
+    color: #9bc9eb;
+}
+
+
+/* Observatory application forms */
+
+.ads-form-card {
+    background: #ffffff;
+    border: 1px solid #cbdce8;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.ads-form-section {
+    background: rgba(45, 105, 150, .035);
+    border: 1px solid #d3e0ea;
+    border-radius: 10px;
+}
+
+.ads-form-title,
+.ads-form-section-title {
+    color: #19354d !important;
+    font-weight: 650;
+}
+
+.ads-form-section-icon,
+.ads-form-refresh {
+    color: #37799d !important;
+}
+
+.ads-form-field.q-field--outlined .q-field__control {
+    border-radius: 8px;
+}
+
+.ads-form-field.q-field--outlined .q-field__control::before {
+    border-color: #bccfdf;
+}
+
+.ads-form-field .q-field__label {
+    color: #526b80;
+}
+
+body.body--dark .ads-form-card {
+    background: #172839;
+    border-color: #29485f;
+}
+
+body.body--dark .ads-form-section {
+    background: #132438;
+    border-color: #29485f;
+}
+
+body.body--dark .ads-form-title,
+body.body--dark .ads-form-section-title {
+    color: #e8f5ff !important;
+}
+
+body.body--dark .ads-form-section-icon,
+body.body--dark .ads-form-refresh {
+    color: #64d9f8 !important;
+}
+
+body.body--dark .ads-form-field .q-field__control {
+    background: #101e2c;
+}
+
+body.body--dark .ads-form-field.q-field--outlined .q-field__control::before {
+    border-color: #36536a;
+}
+
+body.body--dark .ads-form-field .q-field__label {
+    color: #a5bbd0;
+}
+
+body.body--dark .ads-form-field .q-field__native,
+body.body--dark .ads-form-field .q-field__input {
+    color: #e8f5ff;
+}
+
+
+/* Observatory device controls */
+
+.ads-action-expansion .q-expansion-item__content {
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.ads-action-btn {
+    padding: 8px 12px;
+    border: 1px solid #cbdce8;
+    border-radius: 8px;
+    background: rgba(45, 105, 150, .045);
+    color: #28546f;
+}
+
+.ads-action-btn:hover {
+    background: rgba(45, 105, 150, .12);
+    border-color: #8bafc9;
+}
+
+.ads-action-danger {
+    color: #b83242 !important;
+    border-color: #e4b2ba;
+    background: #fff1f3;
+}
+
+.ads-motor-direction {
+    border-radius: 10px;
+    background: #edf4f8;
+    color: #37799d;
+}
+
+.ads-motor-stop {
+    border-radius: 10px;
+}
+
+body.body--dark .ads-action-btn {
+    background: #142437;
+    border-color: #29485f;
+    color: #c4dfef;
+}
+
+body.body--dark .ads-action-btn:hover {
+    background: #203b53;
+    border-color: #42677f;
+}
+
+body.body--dark .ads-action-danger {
+    background: #48252d;
+    border-color: #81404b;
+    color: #ffb4bd !important;
+}
+
+body.body--dark .ads-motor-direction {
+    background: #203b53;
+    color: #9bc9eb;
+}
+
+body.body--dark .ads-motor-stop {
+    background: #a83242 !important;
+    color: #ffffff !important;
+}
+
+body.body--dark .ads-motor-position-actions .text-negative {
+    color: #ff8585 !important;
+}
+
+
+/* Observatory automation components */
+
+.ads-program-upload {
+    border: 1px solid #cbdce8;
+    border-radius: 10px;
+    box-shadow: none;
+}
+
+.ads-program-name {
+    font-size: 1.05rem;
+    font-weight: 650;
+    color: var(--astro-text);
+}
+
+.ads-program-step,
+.ads-program-running {
+    background: rgba(45, 105, 150, .05);
+    border: 1px solid #d3e0ea;
+    border-radius: 8px;
+}
+
+.ads-program-step-label {
+    font-size: .85rem;
+    color: var(--astro-text);
+}
+
+.ads-program-start,
+.ads-program-stop {
+    border-radius: 8px;
+    padding-inline: 16px;
+}
+
+.ads-program-result {
+    border-radius: 8px;
+    border: 1px solid transparent;
+}
+
+.ads-program-success {
+    background: #e8f8ef;
+    border-color: #b7dfc8;
+    color: #187444 !important;
+}
+
+.ads-program-failure {
+    background: #fff0f2;
+    border-color: #e4b2ba;
+    color: #b83242 !important;
+}
+
+.ads-schedule-expansion .q-expansion-item__content {
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.ads-schedule-item {
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #cbdce8;
+}
+
+.ads-schedule-item-title {
+    color: var(--astro-text);
+}
+
+body.body--dark .ads-program-upload {
+    background: #132438;
+    border-color: #29485f;
+}
+
+body.body--dark .ads-program-step,
+body.body--dark .ads-program-running {
+    background: #132438;
+    border-color: #29485f;
+}
+
+body.body--dark .ads-program-step-label,
+body.body--dark .ads-program-name {
+    color: #e8f5ff;
+}
+
+body.body--dark .ads-program-running .text-grey-6 {
+    color: #a5bbd0 !important;
+}
+
+body.body--dark .ads-program-step-icon.text-green-600 {
+    color: #60d887 !important;
+}
+
+body.body--dark .ads-program-step-icon.text-red-600 {
+    color: #ff7272 !important;
+}
+
+body.body--dark .ads-program-start {
+    background: #236347 !important;
+    color: #e8fff0 !important;
+}
+
+body.body--dark .ads-program-stop {
+    background: #48252d !important;
+    border: 1px solid #81404b;
+    color: #ffb4bd !important;
+}
+
+body.body--dark .ads-program-success {
+    background: #153c34;
+    border-color: #28654e;
+    color: #9aebbc !important;
+}
+
+body.body--dark .ads-program-failure {
+    background: #48252d;
+    border-color: #81404b;
+    color: #ffb4bd !important;
+}
+
+body.body--dark .ads-schedule-item {
+    background: #132438;
+    border-color: #29485f;
+}
+
+body.body--dark .ads-schedule-item-title {
+    color: #e8f5ff;
+}
+
+body.body--dark .ads-schedule-task-label.text-grey-7 {
+    color: #a5bbd0 !important;
+}
+
+body.body--dark .ads-schedule-task-label.text-warning {
+    color: #ffd29a !important;
+}
+
+body.body--dark .ads-schedule-card .q-btn.text-negative {
+    color: #ff8585 !important;
+}
+
+
+/* Session contrast refinements */
+
+body.body--dark .ads-session .q-btn.text-negative,
+body.body--dark .ads-session .q-btn.text-red,
+body.body--dark .ads-session .q-btn.text-red-6,
+body.body--dark .ads-session .q-btn.text-red-7 {
+    color: #ff9393 !important;
+}
+
+body.body--dark .ads-session .q-btn.bg-negative {
+    color: #ffffff !important;
+}
+
+body.body--dark .ads-session .ads-panel-head {
+    color: #e8f5ff;
+}
+
+body.body--dark .ads-session .ads-instrument-label {
+    color: #a5bbd0 !important;
+}
+
+
+/* Observatory application shell */
+
+.ads-shell-toolbar {
+    background: var(--astro-panel);
+    border: 1px solid var(--astro-border);
+    border-radius: 12px;
+}
+
+.ads-shell-button {
+    border-radius: 8px;
+    color: #37799d;
+}
+
+.ads-shell-button:hover {
+    background: rgba(55, 121, 157, .10);
+}
+
+body.body--dark .ads-shell-button {
+    color: #c4dfef;
+}
+
+body.body--dark .ads-shell-button:hover {
+    background: #203b53;
+}
+
+body.body--dark .ads-shell-preferences .q-btn {
+    color: #9bc9eb;
+}
+
+
+/* Observatory target planner */
+
+.ads-target-page .ads-target-planner .card {
+    border-radius: 12px;
+    border-color: var(--astro-border);
+    background: var(--astro-panel);
+}
+
+.ads-target-page .ads-target-planner h1 {
+    font-size: clamp(1.35rem, 2.6vw, 1.8rem);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.ads-target-page .ads-target-planner input,
+.ads-target-page .ads-target-planner select {
+    border-radius: 8px;
+}
+
+.ads-target-page .ads-target-planner button.send {
+    min-height: 44px;
+    border-radius: 8px;
+    background: #236347;
+    color: #ffffff;
+}
+
+body.body--dark .ads-target-page .ads-target-planner .modes label.on {
+    border-color: #64d9f8;
+    background: rgba(100, 217, 248, .08);
+}
+
+
+/* Observatory astronomical target selector */
+
+.ads-page .ads-target-selector {
+    background: var(--astro-panel);
+    border: 1px solid var(--astro-border);
+    border-radius: 12px;
+}
+
+.ads-target-selector-title {
+    color: var(--astro-text);
+}
+
+.ads-target-selector .ads-target-choice {
+    color: #216b9c;
+    border-radius: 8px;
+}
+
+body.body--dark .ads-target-selector .ads-target-choice {
+    color: #9bc9eb;
+}
+
+body.body--dark .ads-target-selector .ads-target-selected-info {
+    color: #73db9a;
+}
+
+.ads-target-selector .ads-target-choice:hover {
+    background: rgba(77, 163, 255, .08);
+}
+
+
+/* Observatory smart planner */
+
+.ads-page .ads-smart-planner,
+.ads-page .ads-smart-object {
+    background: var(--astro-panel);
+    border: 1px solid var(--astro-border);
+    border-radius: 12px;
+}
+
+.ads-smart-title,
+.ads-smart-object-name,
+.ads-smart-window {
+    color: var(--astro-text);
+}
+
+.ads-smart-find.q-btn {
+    background: #236347;
+    color: #ffffff;
+    border-radius: 8px;
+}
+
+.ads-smart-action.q-btn {
+    color: #216b9c;
+    border-radius: 8px;
+}
+
+body.body--dark .ads-smart-action.q-btn {
+    color: #9bc9eb;
+}
+
+body.body--dark .ads-smart-object {
+    background: #142437;
+}
+
+
+/* Observatory reference thumbnails */
+
+.ads-smart-thumbnail,
+.ads-smart-thumbnail-placeholder {
+    border: 1px solid var(--astro-border);
+}
+
+body.body--dark .ads-smart-thumbnail {
+    background: #060c14;
+}
+
+
+/* Compact Observatory observation cards V1.2 */
+
+.ads-page .ads-smart-object {
+    border: 1px solid var(--astro-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.ads-smart-thumbnail-frame {
+    border: 1px solid var(--astro-border);
+}
+
+.ads-smart-object-divider {
+    background: var(--astro-border);
+}
+
+body.body--dark .ads-page .ads-smart-object {
+    background: #142437;
+}
+
+
+/* Observatory mosaic observation transfer V1.3 */
+
+.ads-mosaic-import-summary {
+    border-left: 3px solid #37799d;
+}
+
+body.body--dark .ads-mosaic-import-summary {
+    background: #142437;
+    border-left-color: #64d9f8;
+}
+
+.ads-mosaic-import-title {
+    letter-spacing: .01em;
+}
+
+
+/* Observatory target synchronization V1.4 */
+
+.ads-target-active-summary {
+    border-left: 3px solid #37799d;
+}
+
+.ads-target-preview {
+    background: var(--astro-panel);
+}
+
+.ads-target-preview-frame {
+    border: 1px solid var(--astro-border);
+}
+
+body.body--dark .ads-target-active-summary {
+    background: #142437;
+    border-left-color: #64d9f8;
+}
+
+body.body--dark .ads-target-preview {
+    background: #142437;
+}
+
+body.body--dark .ads-target-sync-note.is-draft {
+    background: rgba(241, 194, 115, .08);
+}
+
+
+/* Observatory moonlight assessment V1.5 */
+
+.ads-moon-assessment {
+    background: var(--astro-panel);
+}
+
+body.body--dark .ads-moon-assessment {
+    background: #101d2b;
+    border-color: #345069;
+}
+
+body.body--dark .ads-moon-assessment.is-low {
+    border-left: 2px solid #73db9a;
+}
+
+body.body--dark .ads-moon-assessment.is-moderate {
+    border-left: 2px solid #f1c273;
+}
+
+body.body--dark .ads-moon-assessment.is-high {
+    border-left: 2px solid #ff9a9e;
+}
+
+
+/* Observatory optimal capture window V1.6 */
+
+.ads-optimal-window {
+    background: var(--astro-panel);
+    border-radius: 8px;
+}
+
+.ads-optimal-action.q-btn {
+    border-radius: 7px;
+}
+
+body.body--dark .ads-optimal-window {
+    background: #101d2b;
+    border-color: #345069;
+}
+
+body.body--dark .ads-optimal-action.q-btn:hover {
+    background: rgba(115, 219, 154, .08);
+}
+
+body.body--dark .ads-optimal-duration {
+    color: #91e8b5;
+}
+
+
+/* Observatory compact recommendation cards V1.6.1 */
+
+.ads-compact-details {
+    background: var(--astro-panel);
+}
+
+.ads-compact-details .q-item {
+    color: #216b9c;
+}
+
+body.body--dark .ads-compact-details {
+    background: #101d2b;
+}
+
+body.body--dark .ads-compact-details .q-item {
+    color: #9bc9eb;
+}
+
+.ads-compact-action-grid .q-btn {
+    border-radius: 7px;
+}
+
+body.body--dark .ads-compact-duration.is-optimal {
+    color: #91e8b5;
+}
+
+
+/* Observatory recommendation card boundaries V1.6.2 */
+
+/* Light mode */
+
+.ads-page .ads-smart-results-grid > .ads-compact-object {
+    background: #ffffff !important;
+    border: 1px solid #bdcddd !important;
+
+    box-shadow:
+        0 2px 6px rgba(31, 61, 91, .07);
+}
+
+.ads-page .ads-smart-results-grid > .ads-compact-object:hover {
+    border-color: #709bbb !important;
+
+    box-shadow:
+        0 3px 9px rgba(31, 61, 91, .12);
+}
+
+/* Dark mode */
+
+body.body--dark .ads-page .ads-smart-results-grid > .ads-compact-object {
+    background: #192c40 !important;
+    border: 1px solid #46637d !important;
+
+    box-shadow:
+        0 3px 8px rgba(0, 0, 0, .20);
+}
+
+body.body--dark .ads-page .ads-smart-results-grid > .ads-compact-object:hover {
+    border-color: #709bbd !important;
+
+    box-shadow:
+        0 4px 12px rgba(0, 0, 0, .30);
+}
+
+/* Internal separators */
+
+body.body--dark .ads-compact-object .q-separator {
+    background: #3b536a;
+}
+
+/* Expandable details */
+
+body.body--dark .ads-compact-object .ads-compact-details {
+    background: #122234;
+    border: 1px solid #345069;
+    border-radius: 7px;
+}
+
+body.body--dark .ads-compact-object .ads-compact-details .q-item {
+    color: #a8d1ef;
+}
+
+
+/* Observatory target visibility recalculation V1.7 */
+
+.ads-recalc-panel {
+    border-left: 3px solid #37799d;
+    background: #ffffff;
+}
+
+body.body--dark .ads-recalc-panel {
+    background: #192c40;
+    border: 1px solid #46637d;
+    border-left: 3px solid #64d9f8;
+}
+
+body.body--dark .ads-recalc-details .q-item {
+    color: #a8d1ef;
+}
+
+
+/* Observatory altitude chart V1.8 */
+
+.ads-astronomy-chart {
+    border-radius: 9px;
+    background: #ffffff;
+}
+
+body.body--dark .ads-astronomy-chart {
+    background: #101d2b;
+    border-color: #345069;
+}
+
+body.body--dark .ads-chart-metric-value,
+body.body--dark .ads-chart-title {
+    color: #e8f5ff;
+}
+
+
+/* Observatory Intelligent Capture Assistant V1.9 */
+
+.ads-capture-assistant {
+    background: #ffffff;
+    border-color: #bdcddd;
+}
+
+.ads-capture-assistant summary {
+    color: #216b9c;
+}
+
+body.body--dark .ads-capture-assistant {
+    background: #142437;
+    border-color: #46637d;
+}
+
+body.body--dark .ads-capture-assistant summary {
+    color: #a8d1ef;
+}
+
+body.body--dark .ads-capture-content {
+    background: #101d2b;
+}
+
+body.body--dark .ads-capture-metric {
+    background: #192c40;
+    border-color: #345069;
+}
+
+body.body--dark .ads-capture-apply:hover:not(:disabled) {
+    background: rgba(115, 219, 154, .08);
+}

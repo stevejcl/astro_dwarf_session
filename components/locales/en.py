@@ -1021,3 +1021,25 @@ TRANSLATIONS.update({
     "section_program_title": "Run a program",
 })
 # END themes: section titles and theme picker
+
+# Localized navigation and diagnostic UI labels
+TRANSLATIONS.update({'nav_explorer': 'Explorer',
+ 'plan_target_asset_missing': 'Plan Target HTML asset not found.',
+ 'logs_lan_access': '📡 LAN access: http://{ip}:{port}',
+ 'motor_axis_advanced': 'Motor axis positioning (advanced)',
+ 'motor_axis_label': 'Axis',
+ 'motor_axis_rotation': 'Rotation (id=1)',
+ 'motor_axis_pitch': 'Pitch (id=2)',
+ 'motor_axis_target_angle': 'Target angle (°)',
+ 'motor_axis_speed': 'Speed (°/s)',
+ 'motor_axis_move_sent': 'Move sent.',
+ 'motor_axis_move_failed': 'Move failed - see app log.',
+ 'motor_axis_read_failed': 'Could not read position - see app log.',
+ 'motor_axis_current_position': 'Current position: {position:.2f}°',
+ 'motor_axis_reset_sent': 'Reset sent.',
+ 'motor_axis_reset_failed': 'Reset failed - see app log.',
+ 'motor_axis_run_to': 'Run to',
+ 'motor_axis_get_position': 'Get position',
+ 'motor_axis_reset': 'Reset axis',
+ 'motor_axis_diagnostic_hint': 'Diagnostic tool - not for routine use. D2/D3 reference angles: Rotation '
+                               '158.6°/158°, Pitch 150.5°/169° - none confirmed yet for Mini.'})

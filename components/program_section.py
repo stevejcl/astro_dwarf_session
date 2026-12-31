@@ -40,11 +40,11 @@ def build_program_section(session) -> None:
     dwarf_uid = session.dwarf_uid
     loaded_program: dict = {}
 
-    with ui.column().classes("w-full gap-2 mt-2"):
+    with ui.column().classes("ads-program-workspace w-full gap-2 mt-2"):
         ui.label(t("program_section")).classes("text-sm text-grey-6 ads-inner-title")
 
         # --- Idle state: upload + Start (hidden while a run is active) ---
-        with ui.column().classes("w-full gap-2") as idle_section:
+        with ui.column().classes("ads-program-idle w-full gap-2") as idle_section:
             program_name_label = ui.label(t("no_program_loaded")).classes(
                 "text-xs text-grey-6"
             )
@@ -67,13 +67,13 @@ def build_program_section(session) -> None:
                 label=t("program_upload"),
                 auto_upload=True,
                 on_upload=handle_upload,
-            ).props("accept=.json").classes("w-full")
+            ).props("accept=.json").classes("ads-program-upload w-full")
 
         # --- Running state: program name (visible only while relevant) ---
-        running_name_label = ui.label("").classes("text-sm font-medium")
+        running_name_label = ui.label("").classes("ads-program-name text-sm font-medium")
         running_name_label.set_visibility(False)
 
-        progress_container = ui.column().classes("w-full gap-1 mt-2")
+        progress_container = ui.column().classes("ads-program-progress w-full gap-1 mt-2")
         # A megastack's stack so far: in the Tele frame (components/
         # camera_stream.py), not here (user-requested Oct 2026)
 
@@ -93,23 +93,23 @@ def build_program_section(session) -> None:
                 for step in state.steps:
                     # no-wrap: a long label (a megastack's result folder)
                     # wraps itself, not below its icon (user-seen)
-                    with ui.row().classes("items-center gap-2 no-wrap"):
+                    with ui.row().classes("ads-program-step items-center gap-2 no-wrap"):
                         ui.icon(_STATUS_ICON.get(step.status, "circle")).classes(
-                            f"text-base shrink-0 {_STATUS_COLOR.get(step.status, '')}"
+                            f"ads-program-step-icon text-base shrink-0 {_STATUS_COLOR.get(step.status, '')}"
                         )
-                        ui.label(step.label).classes("text-xs min-w-0 break-all")
+                        ui.label(step.label).classes("ads-program-step-label text-xs min-w-0")
                 if state.running:
-                    with ui.row().classes("items-center gap-2"):
+                    with ui.row().classes("ads-program-running items-center gap-2"):
                         ui.spinner(size="1em")
                         label_key = "program_stopping" if state.stop_requested else "program_running"
                         ui.label(t(label_key)).classes("text-xs text-grey-6")
                 elif state.finished_ok is True:
                     ui.label(t("program_finished_ok")).classes(
-                        "text-xs text-green-700 font-medium mt-1"
+                        "ads-program-result ads-program-success text-xs text-green-700 font-medium mt-1"
                     )
                 elif state.finished_ok is False:
                     ui.label(t("program_finished_failed", error=state.error or "")).classes(
-                        "text-xs text-red-700 font-medium mt-1"
+                        "ads-program-result ads-program-failure text-xs text-red-700 font-medium mt-1"
                     )
 
                 # Images captured/stacked (user-requested Sep 2026: same
@@ -207,11 +207,13 @@ def build_program_section(session) -> None:
         # does nothing when state is None/idle.
         poll_timer = ui.timer(1.0, render_progress)
 
-        with ui.row().classes("w-full gap-2 mt-2"):
-            start_button = ui.button(t("program_start"), icon="play_arrow")
+        with ui.row().classes("ads-program-actions w-full gap-2 mt-2"):
+            start_button = ui.button(
+                t("program_start"), icon="play_arrow"
+            ).classes("ads-program-start")
             stop_button = ui.button(t("program_stop"), icon="stop").props(
                 "flat color=negative"
-            )
+            ).classes("ads-program-stop")
             stop_button.set_visibility(False)
 
             def handle_start() -> None:

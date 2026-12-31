@@ -161,7 +161,7 @@ def build_settings_page() -> None:
     def settings_page(dwarf_uid: str) -> None:
         add_pwa_head_tags()
         apply_theme()
-        ui.page_title(f"Settings - {dwarf_uid}")
+        ui.page_title(f"{t('open_settings')} - {dwarf_uid}")
         try:
             session = get_manager().get(dwarf_uid)
         except KeyError:

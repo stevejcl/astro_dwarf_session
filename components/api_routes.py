@@ -423,21 +423,9 @@ def register_api_routes() -> None:
             query["dwarf_uid"] = dwarf_uid
         return RedirectResponse("/program-schedule?" + urlencode(query), status_code=302)
 
-    @app.get("/plan-target")
-    def plan_target_page():
-        """One target to plan on a Dwarf - a program of this app or a
-        native schedule (plan_target.html), opened by Dwarfium Scope
-        Archive's "Recommended tonight" page with the target and its
-        window tonight in the query (user-requested Oct 2026). One file,
-        its texts in English and French: the app's language is set here."""
-        page_path = _bundled_path("plan_target.html")
-        if not page_path.exists():
-            return JSONResponse({"error": f"plan_target.html not found at {page_path}"}, status_code=404)
-        lang = "fr" if get_language() == "fr" else "en"
-        html = page_path.read_text(encoding="utf-8").replace(
-            "<head>", f"<head>\n<script>window.PT_LANG = {json.dumps(lang)};</script>", 1
-        )
-        return HTMLResponse(html)
+    from components.plan_target import register_plan_target
+
+    register_plan_target()
 
     @app.get("/wake-dwarf")
     def wake_dwarf_page(request: Request):
@@ -474,7 +462,8 @@ def register_api_routes() -> None:
                 "ssid": cfg.ble_sta_ssid,
                 "pwd": cfg.ble_sta_pwd,
             })
-        lang = "fr" if get_language() == "fr" else "en"
+        language = get_language()
+        lang = language if language in ("en", "fr", "nl") else "en"
         sites = [{"name": s.name, "ssid": s.wifi_ssid, "pwd": s.wifi_password} for s in list_site_entries()]
         # The same page in HTTPS, at the address the phone already uses
         https_url = ""

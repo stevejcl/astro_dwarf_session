@@ -28,4 +28,6 @@ cryptography
 
 pywebview
 
-tzdata  
+tzdata
+
+Pillow

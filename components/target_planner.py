@@ -236,6 +236,7 @@ def open_catalog_dialog(
     *,
     tz: tzinfo | None = None,
     view: str = "all",
+    location_override: tuple[float, float] | None = None,
 ) -> None:
     """on_pick(entry): called with the chosen catalog entry (its
     ra_hours/dec_deg already parsed - see dso_catalog.load_catalog()).
@@ -249,7 +250,8 @@ def open_catalog_dialog(
     from dwarf_python_api.lib.dwarf_session import get_manager
 
     entries = list(load_catalog())
-    location = site_location(session)
+    # Standalone planners have no active device session.
+    location = site_location(session) if session is not None else location_override
     night = get_night()
 
     # Recent targets: their catalog object when it has one, else their own row
@@ -316,7 +318,8 @@ def open_catalog_dialog(
 
     def _reopen(new_view: str) -> None:
         dialog.close()
-        open_catalog_dialog(session, on_pick, get_night, tz=tz, view=new_view)
+        open_catalog_dialog(session, on_pick, get_night, tz=tz, view=new_view,
+                            location_override=location_override)
 
     ui.add_css(_CATALOG_CSS)
     with ui.dialog() as dialog, ui.card().classes("w-full max-w-7xl catalog-card"):

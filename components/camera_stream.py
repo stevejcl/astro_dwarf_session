@@ -94,8 +94,8 @@ def _build_preview(cam_config: dict, url: str, rtsp_url: str, show_links: bool) 
     for opening the raw stream in an external player (VLC/OBS) from the
     control app, not useful to a read-only spectator (pages/
     watch_device.py passes False)."""
-    with ui.card().classes("w-full p-0"):
-        expansion = ui.expansion(t(cam_config["label_key"]), icon="videocam", value=False).classes("w-full")
+    with ui.card().classes("ads-camera-card w-full p-0"):
+        expansion = ui.expansion(t(cam_config["label_key"]), icon="videocam", value=False).classes("ads-camera-expansion w-full")
 
         with expansion:
             not_available_label = ui.label(t("camera_stream_http_not_available")).classes(
@@ -116,15 +116,19 @@ def _build_preview(cam_config: dict, url: str, rtsp_url: str, show_links: bool) 
             # instant it's expanded.
             _size_classes = "w-full h-auto min-h-32 rounded bg-neutral-900"
 
-            with ui.column().classes("w-full gap-1") as container:
-                image = ui.image(url).classes(_size_classes)
+            with ui.column().classes("ads-camera-preview w-full gap-1") as container:
+                image = ui.image("").classes(
+                    f"ads-camera-image {_size_classes}"
+                ).props("fit=contain")
 
             # Embedded live RTSP preview (user-requested Sep 2026) - hidden
             # until confirmed RTSP; its own <img src> points at OUR OWN
             # /video/rtsp_stream/ route (rtsp_worker.py), not the raw rtsp://
             # URL directly, since browsers can't play RTSP natively at all.
-            with ui.column().classes("w-full gap-1") as rtsp_container:
-                rtsp_image = ui.image("").classes(_size_classes)
+            with ui.column().classes("ads-camera-preview w-full gap-1") as rtsp_container:
+                rtsp_image = ui.image("").classes(
+                    f"ads-camera-image {_size_classes}"
+                ).props("fit=contain")
                 if not rtsp_worker.ffmpeg_available():
                     # Shown where the live view would be (user-reported Oct
                     # 2026: with the .exe nothing told FFmpeg was missing)
@@ -135,7 +139,7 @@ def _build_preview(cam_config: dict, url: str, rtsp_url: str, show_links: bool) 
             rtsp_container.set_visibility(False)
 
             if show_links:
-                with ui.row().classes("items-center gap-2 w-full mt-1"):
+                with ui.row().classes("ads-camera-links items-center gap-2 w-full mt-1"):
                     ui.input(value=url).props("readonly dense").classes("flex-1")
                     ui.button(
                         icon="content_copy",
@@ -145,7 +149,7 @@ def _build_preview(cam_config: dict, url: str, rtsp_url: str, show_links: bool) 
                         icon="open_in_new",
                         on_click=lambda u=url: ui.navigate.to(u, new_tab=True),
                     ).props("flat dense round")
-                with ui.row().classes("items-center gap-2 w-full"):
+                with ui.row().classes("ads-camera-links items-center gap-2 w-full"):
                     ui.input(value=rtsp_url).props("readonly dense").classes("flex-1")
                     ui.button(
                         icon="content_copy",
@@ -462,11 +466,15 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
 
     for preview in previews:
         def _on_expansion_change(e, preview=preview) -> None:
-            if not e.value and preview.rtsp_started:
-                print(f"Stop RTSP: {preview.rtsp_url}")
-                rtsp_worker.stop_worker(preview.rtsp_url, preview)
-                preview.rtsp_started = False
-                preview.rtsp_image.set_source("")
+            if not e.value:
+                if preview.rtsp_started:
+                    print(f"Stop RTSP: {preview.rtsp_url}")
+                    rtsp_worker.stop_worker(preview.rtsp_url, preview)
+                    preview.rtsp_started = False
+                    preview.rtsp_image.set_source("")
+
+                preview.image.set_source("")
+                preview.last_stacked = None
 
         preview.expansion.on_value_change(_on_expansion_change)
 
@@ -521,6 +529,11 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
                     preview.rtsp_image.set_source("")
                     preview.rtsp_container.set_visibility(False)
                     preview.container.set_visibility(True)
+
+                if preview.image.source:
+                    preview.image.set_source("")
+
+                preview.last_stacked = None
             return
         result = get_client_status(session)
         full_status = result.get("fullStatus", {})
@@ -591,7 +604,11 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
             stacked_now = tuple(full_status.get(f) for f in preview.stack_fields)
             changed = stacked_now != preview.last_stacked
             preview.last_stacked = stacked_now
-            if not is_rtsp and (changed or back_from_megastack):
+            if not is_rtsp and (
+                changed
+                or back_from_megastack
+                or not preview.image.source
+            ):
                 preview.image.set_source(f"{preview.url}?t={time.monotonic()}")
 
 

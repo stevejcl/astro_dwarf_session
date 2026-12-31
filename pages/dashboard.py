@@ -95,40 +95,8 @@ def build_dashboard_page() -> None:
         apply_theme()
         manager = get_manager()
 
-        # Grid layout: side-by-side cards once there are 2+ devices (2
-        # columns - naturally becomes a 2x2 grid for 4 devices), a
-        # single column for 0-1. Decided once at page load from the
-        # current device count; if a device is later paired/removed
-        # while this page stays open, the column count doesn't
-        # re-adjust live (pairing.py already does a full page reload on
-        # success, so that path is covered - only removing a device
-        # mid-view is a minor, rare cosmetic miss).
-        #
-        # Container width is RESPONSIVE (user-requested Sep 2026: "le
-        # cadre plus grand si grand ecran") - the original fixed max-w-
-        # 2xl/max-w-md capped the whole page at 672px/448px regardless
-        # of actual screen size, so device_card.py's own model icon/
-        # camera image never had more room to grow into on a genuinely
-        # large monitor. Follow-up (Sep 2026, user-reported): an earlier
-        # version only widened the cap at xl (1280px+), leaving a big
-        # "dead zone" from ~640px to 1280px where the container stayed
-        # frozen at its smallest size - filled in with md/lg steps too,
-        # so it grows gradually across every Tailwind breakpoint. Second
-        # follow-up (Sep 2026, user-reported at a real 1920px Full HD
-        # screen): even the max-w-6xl (1152px) 2xl step left a lot of
-        # visibly unused width - Tailwind's NAMED scale tops out at
-        # max-w-7xl (1280px), still short of that, so 2xl now uses an
-        # arbitrary-value class instead to actually make use of a wide
-        # monitor rather than stopping at Tailwind's largest preset.
-        initial_count = len(manager.all())
-        columns = 2 if initial_count >= 2 else 1
-        container_width = (
-            "max-w-2xl md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-[1600px]"
-            if columns == 2
-            else "max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px]"
-        )
-
-        with ui.column().classes(f"w-full {container_width} mx-auto gap-3 p-4"):
+        # Dashboard layout is controlled by the shared CSS.
+        with ui.column().classes("ads-page ads-dashboard w-full mx-auto gap-3 p-4"):
             theme_banner()
             with ui.row().classes("ads-pageheader items-center justify-between w-full"):
                 with ui.column().classes("gap-0"):
@@ -221,7 +189,7 @@ def build_dashboard_page() -> None:
                 from components.status_banner import status_banner
                 status_banner(t("devices_not_loaded", count=len(BOOT_PROBLEMS)), kind="warning",
                               detail=" · ".join(BOOT_PROBLEMS))
-            cards_container = ui.grid(columns=columns).classes("w-full gap-3")
+            cards_container = ui.element("div").classes("ads-device-grid w-full")
 
             # dwarf_uid -> DeviceCardView, kept for the lifetime of this
             # page so poll() below can update() them in place instead of

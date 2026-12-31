@@ -246,7 +246,7 @@ def _camera_row(session, camera: str, dwarf_type: str) -> None:
                 value=None,
                 label=t("ir_filter"),
                 on_change=lambda e: _handle_set_ir_filter(session, dwarf_type, e.value),
-            ).classes("w-32").props("dense")
+            ).classes("w-32 grow sm:grow-0").props("dense")
         else:
             # Number of frames of a capture started from the Actions (user-
             # requested Oct 2026) - third on this row, under the tele filter.
@@ -259,7 +259,7 @@ def _camera_row(session, camera: str, dwarf_type: str) -> None:
                 max=999,
                 step=1,
                 format="%d",
-            ).classes("w-32").props("dense").tooltip(t("stack_count_hint"))
+            ).classes("w-32 grow sm:grow-0").props("dense").tooltip(t("stack_count_hint"))
             for event in ("blur", "keydown.enter"):
                 count_input.on(event, lambda _e, field=count_input: _handle_set_stack_count(session, field.value))
 

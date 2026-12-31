@@ -71,7 +71,7 @@ from components.themes import page_kicker, theme_banner
 
 
 def _read_ini(path: str) -> configparser.ConfigParser:
-    ini = configparser.ConfigParser()
+    ini = configparser.ConfigParser(interpolation=None)
     ini.read(path)
     if not ini.has_section("CONFIG"):
         ini.add_section("CONFIG")

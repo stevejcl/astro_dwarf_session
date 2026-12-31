@@ -77,7 +77,7 @@ def write_ble_credentials(config_ini_path: str, ble_psd: str, wifi_ssid: str, wi
     never actually written to before) - so a later "Force Bluetooth"
     can pre-fill them instead of asking the user to retype the Wi-Fi
     password from scratch every time."""
-    ini = configparser.ConfigParser()
+    ini = configparser.ConfigParser(interpolation=None)
     ini.read(config_ini_path)
     if not ini.has_section("CONFIG"):
         ini.add_section("CONFIG")

@@ -51,7 +51,9 @@ from dwarf_python_api.lib.dwarf_config import DwarfConfig
 from dwarf_python_api.lib.dwarf_session import get_manager
 
 from components.ble_pairing import connect_ble, scan_dwarf_devices, write_ble_credentials
+from components.https_card import render_https_card
 from components.i18n import t
+from components.network_info import qr_svg, wake_url
 from components.pwa import add_pwa_head_tags
 from components.site_picker import site_picker
 from components.theme import apply_theme
@@ -289,3 +291,19 @@ def build_pairing_page() -> None:
             )
 
             ui.label(t("pairing_known_limitation")).classes("text-xs text-grey-5 mt-2")
+
+            # From the phone's Bluetooth instead (user-requested Dec 2026):
+            # this PC too far from the Dwarf, or without Bluetooth - see
+            # components/phone_pairing.py
+            with ui.card().classes("w-full p-0 mt-2"), ui.expansion(
+                t("pairing_phone_title"), icon="smartphone", value=False
+            ).classes("w-full"):
+                ui.label(t("pairing_phone_hint")).classes("text-xs text-grey-6")
+                url = wake_url() + "#add"
+                ui.html(qr_svg(url)).classes("w-48 h-48")
+                ui.link(url, url, new_tab=True).classes("text-xs break-all")
+                ui.label(t("settings_wake_chrome")).classes("text-xs text-grey-6")
+
+            # Also here, not only in a Dwarf's Settings: there is none yet
+            # when the first Dwarf is paired
+            render_https_card()

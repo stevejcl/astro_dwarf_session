@@ -1,5 +1,46 @@
 # Changelog
 
+## [3.2.13] - Unreleased
+
+  ### Add
+    Themes, and the Dwarf page reordered
+    A theme is a CSS file in assets/themes/ (colours and decoration) on top of assets/themes/base.css (the structure): "Minimal" (the look of the app as it was, the default)
+    and "Observatory" (each feature with its title - kicker, heading, icon - and each section a framed panel). The palette button of the dashboard chooses one (kept per browser,
+    the light / dark mode stays independent). A .css file dropped in assets/themes/ - next to the exe too - with a first line /* theme-name: My theme */ is offered as a new theme.
+    The blocks of a page are marked with section_panel() (components/themes.py): the structure is the same in every theme, a theme shows the section titles or hides them
+    (Minimal hides them). The mosaic planner and the programs page read the same colour variables (--astro-*), so they follow the theme.
+    The Dwarf page follows that structure: the four instruments (battery, temperature, free / total storage) in one row, then the live view (camera image) with the controls beside it
+    on a wide window - camera settings, actions, positioning - or under it on a narrow one, then the schedule on the Dwarf and the program. The page is wider on large screens
+    (up to 1280 px instead of 900) to fit the two columns. The camera settings block is hidden while not connected and while a program runs, as before.
+    The Observatory theme also dresses the dashboard and the Dwarf page: a brand banner at the top (sky gradient with stars; a picture assets/themes/observatory_banner.webp -
+    or .png / .jpg / .svg, named <theme id>_banner - is laid on its right side when the file exists), the page header as a panel with the application name above its title,
+    tinted buttons, an accent line along the top of each device card and a ruled footer. Minimal shows none of it.
+    A third theme, "Observatory (full width)": Observatory over the whole window, the banner and the panels edge to edge. A theme file can build on another with /* extends: observatory */ and then only holds what it changes.
+    On a wide window the Dwarf page has two columns: the live view with the actions right under it on the left, the camera settings then the positioning on the right. The action buttons take as many columns as their panel allows, so their labels are no longer cut off.
+    The other pages (Programs, Explorer, Settings, Pairing, Manual connection, Sites, Logs, Watch) get the same banner, the kicker above their title and, in Observatory, framed cards and tabs.
+
+## [3.2.12] - 2026-12-30
+
+  ### Add
+    Exposure check of a short test session
+    The explorer's large view and the View / Check dialog have a "Check the exposure" button (single captures): five raw FITS spread over the session are read from the Dwarf, a click on the star in the first one gives its peak against the level where it saturates (3300 ADU on the green channel, 12-bit data), its signal / noise, and the longest of this Dwarf's exposures at that gain that keeps the peak under 80 %. Above that level but not clipped (4095), the exposure given is approximate. A clipped star says so: test again with a shorter exposure or a lower gain. A reminder for variable stars: the exposure holds for the star's brightness during the test.
+    Same measure as the "Check exposure" button of Dwarfium Scope Archive's Siril script, without Siril, plate solve nor comparison stars; nothing is written on the PC.
+
+    Pair a new Dwarf from the phone
+    When the PC is too far from the Dwarf for its Bluetooth, or has none: on the pairing page, "Pair from the phone" shows a QR code to the phone's Bluetooth page (/wake-dwarf), which has a new card "Add a new Dwarf". It sends the Site's Wi-Fi to the Dwarf, then the app saves it with its name, model and IP. New route /api/pair-dwarf, accepted from this app's own page only.
+
+  ### Change
+    Wake up from the phone: after "Back to the home Wi-Fi", the app reconnects to the Dwarf by itself and saves its new IP if it changed; the phone shows the result. The page also has a link to the Dwarf's page in the app, and its messages are now right under the button tapped (they were at the end of the page). When the browser is not allowed to use Bluetooth, or it is off, the page says so instead of "No Dwarf chosen". New route /api/reconnect-dwarf, accepted from this app's own page only.
+
+    Wake up from the phone: the QR code and the link are in HTTPS when "HTTPS for phones" is on (no chrome://flags needed then), and the page opened in http offers its HTTPS address. The "HTTPS for phones" card is also on the pairing page, to turn it on before the first Dwarf is added.
+
+  ### BugFix
+    /wake-dwarf, which holds the Wi-Fi passwords, can no longer be read by a script of another web site.
+
+    A "%" in the Wi-Fi or Bluetooth password (or the Wi-Fi name) is accepted: adding the Dwarf, or saving its settings, failed. Needs the updated dwarf_python_api: update the library with requirements-local.txt.
+
+    On a phone in portrait, the exposure could not be seen in the camera settings and in the program editor: the fields now go to the next line when the screen is too narrow.
+
 ## [3.2.11] - 2026-12-14
 
   ### Add
@@ -35,22 +76,6 @@
 
     Milky Way mosaic planner: the spot's horizon as the sky limit
     After a saved site, a spot of that site can be chosen (remembered per site in the browser; "— none" keeps the minimum altitude alone; /api/sites now lists each site's spots). The sky chart then draws the spot's horizon at the start time (red line), shades green only above both the minimum altitude and that horizon, and pale red where the sky is high enough but hidden by the spot. Tiles are scheduled only while above both; the foreground pass keeps its own low limit. A position typed by hand or taken from the browser leaves the site and its spot.
-
-    Themes, and the Dwarf page reordered
-    A theme is a CSS file in assets/themes/ (colours and decoration) on top of assets/themes/base.css (the structure): "Minimal" (the look of the app as it was, the default)
-    and "Observatory" (each feature with its title - kicker, heading, icon - and each section a framed panel). The palette button of the dashboard chooses one (kept per browser,
-    the light / dark mode stays independent). A .css file dropped in assets/themes/ - next to the exe too - with a first line /* theme-name: My theme */ is offered as a new theme.
-    The blocks of a page are marked with section_panel() (components/themes.py): the structure is the same in every theme, a theme shows the section titles or hides them
-    (Minimal hides them). The mosaic planner and the programs page read the same colour variables (--astro-*), so they follow the theme.
-    The Dwarf page follows that structure: the four instruments (battery, temperature, free / total storage) in one row, then the live view (camera image) with the controls beside it
-    on a wide window - camera settings, actions, positioning - or under it on a narrow one, then the schedule on the Dwarf and the program. The page is wider on large screens
-    (up to 1280 px instead of 900) to fit the two columns. The camera settings block is hidden while not connected and while a program runs, as before.
-    The Observatory theme also dresses the dashboard and the Dwarf page: a brand banner at the top (sky gradient with stars; a picture assets/themes/observatory_banner.webp -
-    or .png / .jpg / .svg, named <theme id>_banner - is laid on its right side when the file exists), the page header as a panel with the application name above its title,
-    tinted buttons, an accent line along the top of each device card and a ruled footer. Minimal shows none of it.
-    A third theme, "Observatory (full width)": Observatory over the whole window, the banner and the panels edge to edge. A theme file can build on another with /* extends: observatory */ and then only holds what it changes.
-    On a wide window the Dwarf page has two columns: the live view with the actions right under it on the left, the camera settings then the positioning on the right. The action buttons take as many columns as their panel allows, so their labels are no longer cut off.
-    The other pages (Programs, Explorer, Settings, Pairing, Manual connection, Sites, Logs, Watch) get the same banner, the kicker above their title and, in Observatory, framed cards and tabs.
 
 ## [3.2.10] - 2026-12-09
 

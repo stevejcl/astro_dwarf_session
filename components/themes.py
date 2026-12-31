@@ -1,5 +1,7 @@
 """UI themes: a theme is a CSS file in assets/themes/ (colours and decoration),
-on top of assets/themes/base.css (the structure every theme shares).
+on top of assets/themes/base.css (the structure every theme shares) and
+palette.css (the default colours of the shared blocks, as variables: a theme
+changes one by setting the same variable).
 
   - the first line of a theme file names it:  /* theme-name: Observatory */
   - a theme can build on another: /* extends: observatory */ (second line or
@@ -29,7 +31,7 @@ from nicegui import app, ui
 from components.i18n import t
 
 DEFAULT_THEME = "minimal"
-_BASE = "base"
+_SHARED = ("palette", "base")    # loaded before every theme, never offered as one
 _NAME = re.compile(r"/\*\s*theme-name:\s*(.+?)\s*\*/")
 _EXTENDS = re.compile(r"/\*\s*extends:\s*([\w-]+)\s*\*/")
 
@@ -75,7 +77,7 @@ def available_themes() -> dict[str, str]:
         if not d.is_dir():
             continue
         for path in sorted(d.glob("*.css")):
-            if path.stem == _BASE:
+            if path.stem in _SHARED:
                 continue
             try:
                 head = path.read_text(encoding="utf-8")[:300]
@@ -123,9 +125,10 @@ def apply_theme_css() -> None:
     """Call once per page (components/theme.py's apply_theme() does): the
     structure, then the chosen theme."""
     theme = current_theme()
-    base = _read(_BASE)
-    if base:
-        ui.add_css(base)
+    for shared in _SHARED:
+        css = _read(shared)
+        if css:
+            ui.add_css(css)
     chain = _chain(theme)
     for theme_id in chain:
         css = _read(theme_id)

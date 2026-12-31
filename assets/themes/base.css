@@ -1,5 +1,6 @@
 /* Structure shared by every theme (always loaded, before the theme itself).
-   Only layout lives here - no colours, no decoration: that is the theme's job. */
+   Only layout lives here - no colours, no decoration: the colours are the
+   variables of palette.css, the rest is the theme's job. */
 
 /* A page whose width the layout queries (the Dwarf page) */
 .ads-page { container-type: inline-size; container-name: adspage; }
@@ -965,20 +966,13 @@
     --border: var(--astro-border);
     --text: var(--astro-text);
     --muted: var(--astro-muted);
-    --accent: #176eaf;
-    --ok: #188148;
-    --warn: #956114;
-    --err: #ae3134;
+    --accent: var(--ads-planner-accent);
+    --ok: var(--ads-good-text);
+    --warn: var(--ads-warning-text);
+    --err: var(--ads-bad-text);
 
     background: transparent;
     color: var(--text);
-}
-
-body.body--dark .ads-target-page .ads-target-planner.ads-target-planner {
-    --accent: #78bcf5;
-    --ok: #73db9a;
-    --warn: #f1c273;
-    --err: #ff9a9e;
 }
 
 
@@ -1146,27 +1140,15 @@ body.body--dark .ads-target-page .ads-target-planner.ads-target-planner {
 }
 
 .ads-smart-object.is-good .ads-smart-object-status {
-    color: #188148;
+    color: var(--ads-good-text);
 }
 
 .ads-smart-object.is-limited .ads-smart-object-status {
-    color: #956114;
+    color: var(--ads-warning-text);
 }
 
 .ads-smart-object.is-unavailable .ads-smart-object-status {
-    color: #ae3134;
-}
-
-body.body--dark .ads-smart-object.is-good .ads-smart-object-status {
-    color: #73db9a;
-}
-
-body.body--dark .ads-smart-object.is-limited .ads-smart-object-status {
-    color: #f1c273;
-}
-
-body.body--dark .ads-smart-object.is-unavailable .ads-smart-object-status {
-    color: #ff9a9e;
+    color: var(--ads-bad-text);
 }
 
 
@@ -1179,7 +1161,7 @@ body.body--dark .ads-smart-object.is-unavailable .ads-smart-object-status {
     min-width: 0;
     overflow: hidden;
     border-radius: 8px;
-    background: #080d16;
+    background: var(--ads-picture-bg);
 }
 
 .ads-smart-thumbnail .q-img__image {
@@ -1192,7 +1174,7 @@ body.body--dark .ads-smart-object.is-unavailable .ads-smart-object-status {
     justify-content: center;
     align-items: center;
     gap: 8px;
-    color: #8da5bf;
+    color: var(--ads-picture-text);
     font-size: .8rem;
 }
 
@@ -1269,7 +1251,7 @@ body.body--dark .ads-smart-object.is-unavailable .ads-smart-object-status {
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
-    background: #080d16;
+    background: var(--ads-picture-bg);
     border-radius: 8px;
     box-sizing: border-box;
 }
@@ -1376,16 +1358,12 @@ body.body--dark .ads-smart-object.is-unavailable .ads-smart-object-status {
 }
 
 .ads-mosaic-planning-error {
-    color: #ae3134;
+    color: var(--ads-bad-text);
     border: 1px solid currentColor;
     border-radius: 8px;
     padding: 10px;
     margin: 10px 0;
     overflow-wrap: anywhere;
-}
-
-body.body--dark .ads-mosaic-planning-error {
-    color: #ff9a9e;
 }
 
 .mosaic-planner input[type=datetime-local] {
@@ -1456,7 +1434,7 @@ body.body--dark .mosaic-planner input[type=datetime-local] {
     min-width: 0;
     overflow: hidden;
     border-radius: 8px;
-    background: #080d16;
+    background: var(--ads-picture-bg);
     box-sizing: border-box;
 }
 
@@ -1476,7 +1454,7 @@ body.body--dark .mosaic-planner input[type=datetime-local] {
     height: 100%;
     justify-content: center;
     align-items: center;
-    color: #93a9bf;
+    color: var(--ads-preview-text);
     font-size: .72rem;
     text-align: center;
     padding: 6px;
@@ -1524,33 +1502,22 @@ body.body--dark .mosaic-planner input[type=datetime-local] {
 
 .ads-target-sync-status.is-synchronized,
 .ads-target-sync-note.is-synchronized {
-    color: #188148;
+    color: var(--ads-good-text);
 }
 
 .ads-target-sync-status.is-draft,
 .ads-target-sync-note.is-draft,
 .ads-target-sync-warning {
-    color: #956114;
+    color: var(--ads-warning-text);
 }
 
 .ads-target-sync-note.is-synchronized {
-    background: rgba(24, 129, 72, .08);
+    background: var(--ads-good-bg);
 }
 
 .ads-target-sync-note.is-draft,
 .ads-target-sync-warning {
-    background: rgba(149, 97, 20, .09);
-}
-
-body.body--dark .ads-target-sync-status.is-synchronized,
-body.body--dark .ads-target-sync-note.is-synchronized {
-    color: #73db9a;
-}
-
-body.body--dark .ads-target-sync-status.is-draft,
-body.body--dark .ads-target-sync-note.is-draft,
-body.body--dark .ads-target-sync-warning {
-    color: #f1c273;
+    background: var(--ads-warning-bg);
 }
 
 .ads-target-preview-credit {
@@ -1683,29 +1650,16 @@ body.body--dark .ads-target-sync-warning {
 }
 
 .ads-moon-assessment.is-low .ads-moon-status {
-    color: #188148;
+    color: var(--ads-good-text);
 }
 
 .ads-moon-assessment.is-moderate .ads-moon-status {
-    color: #956114;
+    color: var(--ads-warning-text);
 }
 
 .ads-moon-assessment.is-high .ads-moon-status,
 .ads-moon-error {
-    color: #ae3134;
-}
-
-body.body--dark .ads-moon-assessment.is-low .ads-moon-status {
-    color: #73db9a;
-}
-
-body.body--dark .ads-moon-assessment.is-moderate .ads-moon-status {
-    color: #f1c273;
-}
-
-body.body--dark .ads-moon-assessment.is-high .ads-moon-status,
-body.body--dark .ads-moon-error {
-    color: #ff9a9e;
+    color: var(--ads-bad-text);
 }
 
 
@@ -1775,15 +1729,15 @@ body.body--dark .ads-moon-error {
 }
 
 .ads-optimal-swatch.is-low {
-    background: #31835b;
+    background: var(--ads-good-fill);
 }
 
 .ads-optimal-swatch.is-moderate {
-    background: #a77b36;
+    background: var(--ads-warning-fill);
 }
 
 .ads-optimal-swatch.is-high {
-    background: #ad444b;
+    background: var(--ads-bad-fill);
 }
 
 .ads-optimal-status {
@@ -1805,11 +1759,11 @@ body.body--dark .ads-moon-error {
 }
 
 .ads-optimal-status.is-available {
-    color: #188148;
+    color: var(--ads-good-text);
 }
 
 .ads-optimal-status.is-unavailable {
-    color: #956114;
+    color: var(--ads-warning-text);
 }
 
 .ads-optimal-date {
@@ -1821,7 +1775,7 @@ body.body--dark .ads-moon-error {
 }
 
 .ads-optimal-duration {
-    color: #188148;
+    color: var(--ads-good-text);
     font-weight: 600;
     font-size: 1.15rem;
 }
@@ -1843,23 +1797,13 @@ body.body--dark .ads-moon-error {
 }
 
 .ads-optimal-action.q-btn {
-    color: #188148;
+    color: var(--ads-good-text);
     min-height: 40px;
 }
 
 .ads-optimal-action .block {
     white-space: normal;
     overflow-wrap: anywhere;
-}
-
-body.body--dark .ads-optimal-status.is-available,
-body.body--dark .ads-optimal-duration,
-body.body--dark .ads-optimal-action.q-btn {
-    color: #73db9a;
-}
-
-body.body--dark .ads-optimal-status.is-unavailable {
-    color: #f1c273;
 }
 
 @container smart-planner (max-width: 300px) {
@@ -1911,31 +1855,16 @@ body.body--dark .ads-optimal-status.is-unavailable {
 .ads-compact-impact.is-low,
 .ads-compact-duration.is-optimal,
 .ads-compact-full-optimal {
-    color: #188148;
+    color: var(--ads-good-text);
 }
 
 .ads-compact-impact.is-moderate,
 .ads-compact-no-optimal {
-    color: #956114;
+    color: var(--ads-warning-text);
 }
 
 .ads-compact-impact.is-high {
-    color: #ae3134;
-}
-
-body.body--dark .ads-compact-impact.is-low,
-body.body--dark .ads-compact-duration.is-optimal,
-body.body--dark .ads-compact-full-optimal {
-    color: #73db9a;
-}
-
-body.body--dark .ads-compact-impact.is-moderate,
-body.body--dark .ads-compact-no-optimal {
-    color: #f1c273;
-}
-
-body.body--dark .ads-compact-impact.is-high {
-    color: #ff9a9e;
+    color: var(--ads-bad-text);
 }
 
 .ads-compact-window-grid {
@@ -2111,7 +2040,7 @@ body.body--dark .ads-compact-impact.is-high {
     overflow: hidden;
 
     box-shadow:
-        0 2px 5px rgba(0, 0, 0, .06);
+        0 2px 5px var(--ads-card-shadow);
 
     transition:
         border-color .18s ease,
@@ -2120,7 +2049,7 @@ body.body--dark .ads-compact-impact.is-high {
 
 .ads-page .ads-smart-results-grid > .ads-compact-object:hover {
     box-shadow:
-        0 3px 10px rgba(0, 0, 0, .10);
+        0 3px 10px var(--ads-card-shadow-hover);
 }
 
 /* Keep every Moonlight timeline aligned with its time axis. */
@@ -2225,33 +2154,17 @@ body.body--dark .ads-compact-impact.is-high {
 .ads-recalc-status.is-good,
 .ads-recalc-impact.is-low,
 .ads-recalc-duration.is-optimal {
-    color: #188148;
+    color: var(--ads-good-text);
 }
 
 .ads-recalc-status.is-limited,
 .ads-recalc-impact.is-moderate {
-    color: #956114;
+    color: var(--ads-warning-text);
 }
 
 .ads-recalc-status.is-unavailable,
 .ads-recalc-impact.is-high {
-    color: #ae3134;
-}
-
-body.body--dark .ads-recalc-status.is-good,
-body.body--dark .ads-recalc-impact.is-low,
-body.body--dark .ads-recalc-duration.is-optimal {
-    color: #73db9a;
-}
-
-body.body--dark .ads-recalc-status.is-limited,
-body.body--dark .ads-recalc-impact.is-moderate {
-    color: #f1c273;
-}
-
-body.body--dark .ads-recalc-status.is-unavailable,
-body.body--dark .ads-recalc-impact.is-high {
-    color: #ff9a9e;
+    color: var(--ads-bad-text);
 }
 
 .ads-recalc-choice {
@@ -2284,14 +2197,6 @@ body.body--dark .ads-recalc-impact.is-high {
 /* Astronomical altitude chart V1.8 */
 
 .ads-astronomy-chart {
-    --ads-chart-bg: #f0f5fa;
-    --ads-chart-grid-color: #ccd8e4;
-    --ads-chart-axis-color: #52687d;
-    --ads-chart-object-color: #1676aa;
-    --ads-chart-moon-color: #9b701b;
-    --ads-chart-threshold-color: #b07816;
-    --ads-chart-optimal-color: #29965e;
-
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -2303,16 +2208,6 @@ body.body--dark .ads-recalc-impact.is-high {
     background: var(--astro-panel);
     border: 1px solid var(--astro-border);
     border-radius: 8px;
-}
-
-body.body--dark .ads-astronomy-chart {
-    --ads-chart-bg: #101d2b;
-    --ads-chart-grid-color: #34495f;
-    --ads-chart-axis-color: #a5bbd0;
-    --ads-chart-object-color: #64d9f8;
-    --ads-chart-moon-color: #e5b45e;
-    --ads-chart-threshold-color: #e5b45e;
-    --ads-chart-optimal-color: #73db9a;
 }
 
 .ads-chart-title {
@@ -2482,12 +2377,8 @@ body.body--dark .ads-astronomy-chart {
 }
 
 .ads-chart-error {
-    color: #ae3134;
+    color: var(--ads-bad-text);
     font-size: .8rem;
-}
-
-body.body--dark .ads-chart-error {
-    color: #ff9a9e;
 }
 
 @container compact-object (max-width: 300px) {
@@ -2578,10 +2469,10 @@ body.body--dark .ads-chart-error {
     width: 100%;
     min-height: 42px;
     padding: 10px;
-    border: 1px solid #188148;
+    border: 1px solid var(--ads-good-text);
     border-radius: 7px;
     background: transparent;
-    color: #188148;
+    color: var(--ads-good-text);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
@@ -2601,11 +2492,6 @@ body.body--dark .ads-chart-error {
 
 .ads-capture-status:empty {
     display: none;
-}
-
-body.body--dark .ads-capture-assistant .ads-capture-apply {
-    border-color: #73db9a;
-    color: #73db9a;
 }
 
 @media (max-width: 480px) {
@@ -2640,9 +2526,9 @@ body.body--dark .ads-capture-assistant .ads-capture-apply {
     box-sizing: border-box;
     margin-top: 12px;
     padding: 12px;
-    border: 1px solid var(--astro-border, #46637d);
+    border: 1px solid var(--ads-mosaic-box-border, var(--astro-border));
     border-radius: 8px;
-    background: var(--astro-panel);
+    background: var(--ads-mosaic-box-bg, var(--astro-panel));
     overflow: visible;
 }
 
@@ -2668,7 +2554,7 @@ body.body--dark .ads-capture-assistant .ads-capture-apply {
 .mosaic-planner #adsMosaicIntegration
 .ads-mosaic-integration-item span {
     display: block;
-    color: var(--astro-muted, #52687d);
+    color: var(--astro-muted);
     font-size: .78rem;
     line-height: 1.4;
 }
@@ -2676,20 +2562,21 @@ body.body--dark .ads-capture-assistant .ads-capture-apply {
 .mosaic-planner #adsMosaicIntegration
 .ads-mosaic-integration-item strong {
     display: block;
-    color: var(--astro-text, #24384b);
+    color: var(--astro-text);
     font-size: 1.1rem;
     line-height: 1.5;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 
-.mosaic-planner #adsIntegrationTotal {
-    color: #1676aa;
+.mosaic-planner #adsMosaicIntegration
+.ads-mosaic-integration-item #adsIntegrationTotal {
+    color: var(--ads-mosaic-total, var(--astro-text));
 }
 
 .mosaic-planner .ads-mosaic-integration-hint {
     margin: 8px 0 0;
-    color: var(--astro-muted, #52687d);
+    color: var(--astro-muted);
     font-size: .75rem;
     line-height: 1.5;
 }
@@ -2701,41 +2588,16 @@ body.body--dark .ads-capture-assistant .ads-capture-apply {
 .mosaic-planner #adsIntegrationWarning {
     margin: 8px 0 0;
     padding: 8px;
-    border-left: 3px solid #956114;
+    border-left: 3px solid var(--ads-warning-text);
     border-radius: 4px;
-    color: #956114;
+    color: var(--ads-warning-text);
     font-size: .78rem;
     line-height: 1.5;
-    background: rgba(149, 97, 20, .09);
+    background: var(--ads-mosaic-warning-bg);
 }
 
 .mosaic-planner #adsIntegrationWarning[hidden] {
     display: none;
-}
-
-body.body--dark .mosaic-planner #adsMosaicIntegration {
-    background: #101d2b;
-    border-color: #46637d;
-}
-
-body.body--dark .mosaic-planner
-.ads-mosaic-integration-item span {
-    color: #a5bbd0;
-}
-
-body.body--dark .mosaic-planner
-.ads-mosaic-integration-item strong {
-    color: #e8f5ff;
-}
-
-body.body--dark .mosaic-planner #adsIntegrationTotal {
-    color: #64d9f8;
-}
-
-body.body--dark .mosaic-planner #adsIntegrationWarning {
-    color: #f1c273;
-    border-left-color: #f1c273;
-    background: rgba(241, 194, 115, .08);
 }
 
 @media (max-width: 480px) {

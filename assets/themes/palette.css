@@ -1,0 +1,72 @@
+/* Default colours of the shared blocks (Plan Target, target selector, mosaic
+   helper, altitude chart, Moon). Loaded before base.css and the theme: a theme
+   changes one by giving the same variable another value, in :root (light mode)
+   and in body.body--dark (dark mode). The colours of the pages themselves are
+   the --astro-* variables (components/theme.py). */
+:root {
+    /* text: visible / limited / not visible, and the same scale elsewhere */
+    --ads-good-text: #188148;
+    --ads-warning-text: #956114;
+    --ads-bad-text: #ae3134;
+    --ads-good-bg: rgba(24, 129, 72, .08);
+    --ads-warning-bg: rgba(149, 97, 20, .09);
+
+    /* Moonlight timeline and its legend: low / moderate / high */
+    --ads-good-fill: #31835b;
+    --ads-warning-fill: #a77b36;
+    --ads-bad-fill: #ad444b;
+    --ads-timeline-bg: #34475a;
+    --ads-timeline-optimal: #91e8b5;
+
+    /* drawing of the Moon phase */
+    --ads-moon-light: #e2e7ee;
+    --ads-moon-dark: #26364a;
+    --ads-moon-edge: #60758a;
+
+    /* target pictures: behind the picture, and the text when there is none */
+    --ads-picture-bg: #080d16;
+    --ads-picture-text: #8da5bf;
+    --ads-preview-text: #93a9bf;
+
+    /* cards of the results */
+    --ads-card-shadow: rgba(0, 0, 0, .06);
+    --ads-card-shadow-hover: rgba(0, 0, 0, .10);
+
+    /* capture form of a target */
+    --ads-planner-accent: #176eaf;
+
+    /* altitude chart */
+    --ads-chart-bg: #f0f5fa;
+    --ads-chart-grid-color: #ccd8e4;
+    --ads-chart-axis-color: #52687d;
+    --ads-chart-object-color: #1676aa;
+    --ads-chart-moon-color: #9b701b;
+    --ads-chart-threshold-color: #b07816;
+    --ads-chart-optimal-color: #29965e;
+
+    /* calculation box of the mosaic planner; its background, border and
+       total (--ads-mosaic-box-bg, --ads-mosaic-box-border, --ads-mosaic-total)
+       are the page's own colours unless they are set, as in dark mode below */
+    --ads-mosaic-warning-bg: rgba(149, 97, 20, .09);
+}
+
+body.body--dark {
+    --ads-good-text: #73db9a;
+    --ads-warning-text: #f1c273;
+    --ads-bad-text: #ff9a9e;
+
+    --ads-planner-accent: #78bcf5;
+
+    --ads-chart-bg: #101d2b;
+    --ads-chart-grid-color: #34495f;
+    --ads-chart-axis-color: #a5bbd0;
+    --ads-chart-object-color: #64d9f8;
+    --ads-chart-moon-color: #e5b45e;
+    --ads-chart-threshold-color: #e5b45e;
+    --ads-chart-optimal-color: #73db9a;
+
+    --ads-mosaic-total: #64d9f8;
+    --ads-mosaic-warning-bg: rgba(241, 194, 115, .08);
+    --ads-mosaic-box-bg: #101d2b;
+    --ads-mosaic-box-border: #46637d;
+}

@@ -8,6 +8,7 @@
     "Plan Target": what can be photographed tonight from a site (visibility window, Moon, altitude chart, full DSO catalog), then a program, a native schedule or a mosaic for the chosen target.
     "Plan Target" uses the spots of the site and their horizons: a target counts as visible only above the trees and roofs of the spot. By default the best spot is taken for each target, and its name is on the card; one spot, or no horizon, can be chosen instead. The horizon is drawn on the altitude chart, and the spot follows to the program and mosaic pages. Without spots nothing changes.
     On a phone, the Dwarf page shows the four instruments (battery, temperature, storage) in one low row and a lower banner: the camera image is higher on the screen.
+    The colours of the shared blocks (Plan Target, target selector, altitude chart, Moon, mosaic helper) are now variables, listed in assets/themes/palette.css: a theme changes one by setting the same variable. The look of the three themes is the same as before.
     The application in Dutch. A Windows launcher for the source version (launcher/).
 
     Themes, and the Dwarf page reordered

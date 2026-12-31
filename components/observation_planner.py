@@ -288,14 +288,14 @@ def moon_phase_svg(phase_angle):
 
         illuminated = (
             '<circle cx="30" cy="30" r="25" '
-            'fill="#e2e7ee"/>'
+            'style="fill:var(--ads-moon-light)"/>'
         )
 
     else:
 
         illuminated = (
             f'<path d="{path}" '
-            'fill="#e2e7ee"/>'
+            'style="fill:var(--ads-moon-light)"/>'
         )
 
     return (
@@ -304,7 +304,7 @@ def moon_phase_svg(phase_angle):
         'width="44" height="44" '
         'aria-hidden="true">'
         '<circle cx="30" cy="30" r="25" '
-        'fill="#26364a" stroke="#60758a"/>'
+        'style="fill:var(--ads-moon-dark);stroke:var(--ads-moon-edge)"/>'
         + illuminated
         + '</svg>'
     )
@@ -550,9 +550,9 @@ def render_moon_timeline(
         return
 
     colors = {
-        "low": "#31835b",
-        "moderate": "#a77b36",
-        "high": "#ad444b",
+        "low": "var(--ads-good-fill)",
+        "moderate": "var(--ads-warning-fill)",
+        "high": "var(--ads-bad-fill)",
     }
 
     width = 320
@@ -581,7 +581,7 @@ def render_moon_timeline(
         parts.append(
             f'<rect x="{left:.3f}" y="5" '
             f'width="{right-left:.3f}" height="18" '
-            f'fill="{color}"/>'
+            f'style="fill:{color}"/>'
         )
 
     optimal = data.get("optimal")
@@ -600,7 +600,7 @@ def render_moon_timeline(
             f'<rect x="{left+1:.3f}" y="2" '
             f'width="{max(0,right-left-2):.3f}" '
             'height="24" rx="3" fill="none" '
-            'stroke="#91e8b5" stroke-width="2"/>'
+            'style="stroke:var(--ads-timeline-optimal)" stroke-width="2"/>'
         )
 
     svg = (
@@ -608,7 +608,7 @@ def render_moon_timeline(
         'viewBox="0 0 320 28" '
         'role="img" aria-label="Moonlight timeline">'
         '<rect x="0" y="5" width="320" height="18" '
-        'fill="#34475a"/>'
+        'style="fill:var(--ads-timeline-bg)"/>'
         + "".join(parts)
         + '</svg>'
     )
@@ -920,9 +920,9 @@ def render_compact_timeline(data, language, zone):
         return
 
     colors = {
-        "low": "#31835b",
-        "moderate": "#a77b36",
-        "high": "#ad444b",
+        "low": "var(--ads-good-fill)",
+        "moderate": "var(--ads-warning-fill)",
+        "high": "var(--ads-bad-fill)",
     }
 
     rectangles = []
@@ -943,7 +943,7 @@ def render_compact_timeline(data, language, zone):
         rectangles.append(
             f'<rect x="{left:.3f}" y="0" '
             f'width="{right-left:.3f}" height="10" '
-            f'fill="{colors[segment["impact"]]}"/>'
+            f'style="fill:{colors[segment["impact"]]}"/>'
         )
 
     svg = (

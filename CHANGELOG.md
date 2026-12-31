@@ -22,6 +22,8 @@
 
     On a phone in portrait, the exposure could not be seen in the camera settings and in the program editor: the fields now go to the next line when the screen is too narrow.
 
+    Dwarf page: after a lost connection, the "Reconnect" button did nothing. It closes the dead connection and connects again.
+
 ## [3.2.11] - 2026-12-14
 
   ### Add

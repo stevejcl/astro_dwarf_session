@@ -506,7 +506,12 @@ async def _handle_sync_pending(session, dwarf_uid: str, refresh_view: Callable[[
     refresh_view()
 
 
-async def _handle_connect(session, dwarf_uid: str, refresh_view: Callable[[], None]) -> None:
+async def _handle_connect(
+    session, dwarf_uid: str, refresh_view: Callable[[], None], *, drop_first: bool = False
+) -> None:
+    """drop_first: the Reconnect button (connection lost). The session still
+    holds its dead connection, a plain connect would reuse it and time out:
+    it is closed first."""
     if device_lock.held_elsewhere(dwarf_uid):
         _safe_notify(t("device_used_elsewhere"), type="warning")
         return
@@ -521,8 +526,15 @@ async def _handle_connect(session, dwarf_uid: str, refresh_view: Callable[[], No
     # has timeout=0 by design (never auto-dismisses) - it's meant to be
     # updated/closed programmatically, which plain ui.notify() calls
     # can't do (each call opens a separate, independent toast).
-    notification = _safe_ongoing_notification(t("connecting_in_progress"))
+    notification = _safe_ongoing_notification(
+        t("reconnecting_in_progress" if drop_first else "connecting_in_progress")
+    )
     try:
+        if drop_first:
+            old_thread = getattr(session, "event_loop_thread", None)
+            await run.io_bound(perform_disconnect, session=session)
+            if old_thread is not None:
+                unregister_thread_device_label(old_thread.ident)
         success = await connection_health.connect_and_enter_astro_mode(session)
     finally:
         _busy_uids.discard(dwarf_uid)
@@ -854,7 +866,7 @@ def build_session_page() -> None:
                     # "was busy running a manual/scheduled program, just
                     # freed up" cases; the latter has no reconnect event to
                     # hook, hence checking state here rather than only at
-                    # connect time in _handle_connect/_handle_reconnect. ---
+                    # connect time in _handle_connect. ---
                     pending_sched = pending_schedules.get_pending(dwarf_uid)
                     if pending_sched:
                         # BUG FIX (Sep 2026, user-reported: "il va falloir
@@ -910,8 +922,8 @@ def build_session_page() -> None:
                             ui.button(
                                 t("reconnect"),
                                 icon="refresh",
-                                on_click=lambda: _handle_reconnect(
-                                    session, dwarf_uid, refresh_view_and_camera_settings
+                                on_click=lambda: _handle_connect(
+                                    session, dwarf_uid, refresh_view_and_camera_settings, drop_first=True
                                 ),
                             ).props("color=negative")
                         elif session.is_connected:

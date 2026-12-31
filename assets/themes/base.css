@@ -5,6 +5,14 @@
 /* A page whose width the layout queries (the Dwarf page) */
 .ads-page { container-type: inline-size; container-name: adspage; }
 
+/* Width of the large pages (dashboard, Dwarf, programs, planning): free space
+   stays at the sides on a computer. A theme can give another value, or none
+   (Observatory full width). */
+:root { --ads-page-width: 1280px; }
+@media (min-width: 1024px) {
+    :root { --ads-page-width: min(1280px, 82vw); }
+}
+
 /* section_panel(): a titled block. The heading is always built; a theme shows
    it (observatory) or hides it (minimal). */
 .ads-panel { display: flex; flex-direction: column; gap: 0; width: 100%; min-width: 0; }
@@ -118,7 +126,7 @@
 /* Dashboard: shared responsive structure */
 .ads-dashboard {
     width: 100%;
-    max-width: 1600px;
+    max-width: var(--ads-page-width);
     min-width: 0;
 }
 
@@ -141,9 +149,18 @@
 }
 
 @container adspage (min-width: 1200px) {
-    .ads-device-grid {
+    .ads-device-grid:has(> :nth-child(3)) {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+}
+
+/* A single Dwarf: one card, on a narrower page */
+.ads-device-grid:not(:has(> :nth-child(2))) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.ads-dashboard:not(:has(.ads-device-grid > :nth-child(2))) {
+    max-width: min(900px, var(--ads-page-width));
 }
 
 
@@ -250,7 +267,7 @@
 
 .ads-session {
     width: 100%;
-    max-width: 1600px;
+    max-width: var(--ads-page-width);
     min-width: 0;
     box-sizing: border-box;
 }
@@ -816,7 +833,7 @@
 
 .ads-shell-page {
     width: 100%;
-    max-width: 1600px;
+    max-width: var(--ads-page-width);
     min-width: 0;
     box-sizing: border-box;
 }

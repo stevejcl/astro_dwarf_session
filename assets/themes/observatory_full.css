@@ -31,6 +31,13 @@
     box-sizing: border-box;
 }
 
+/* one Dwarf: its card doesn't stretch over the whole window */
+.ads-device-grid:not(:has(> :nth-child(2))) > * {
+    width: 100%;
+    max-width: 900px;
+    justify-self: center;
+}
+
 .ads-dashboard > .ads-banner,
 .ads-dashboard > .ads-pageheader {
     width: 100%;

@@ -11,6 +11,7 @@
     The Milky Way mosaic planner says "(Wide)" in its title and in the Planning menu, and no longer offers the choice of an ordinary target; an old link with a target explains it and leads to the Tele mosaic.
     On a phone, the Dwarf page shows the four instruments (battery, temperature, storage) in one low row and a lower banner: the camera image is higher on the screen.
     The colours of the shared blocks (Plan Target, target selector, altitude chart, Moon, mosaic helper) are now variables, listed in assets/themes/palette.css: a theme changes one by setting the same variable. The look of the three themes is the same as before.
+    Minimal and Observatory keep free space at the sides on a computer (pages up to 1280 px, 900 px for the dashboard with a single Dwarf); only "Observatory (full width)" takes the whole window. The dashboard has three columns only from the third Dwarf on.
     The application in Dutch. A Windows launcher for the source version (launcher/).
 
     Themes, and the Dwarf page reordered

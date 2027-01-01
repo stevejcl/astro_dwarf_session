@@ -5,6 +5,7 @@
   ### Add
     Camera settings: automatic exposure, for the live image. An "Auto" button is under the settings of each camera, and "Auto" is in the list of exposures; the button again, or choosing an exposure, goes back to manual.
     Camera settings: with Auto, the gain the Dwarf takes is shown and can't be edited. When Auto ends, the gain used before comes back, instead of one of the photo mode (6 by day).
+    Log: a warning, once per connection, when the exposures the Dwarf announces differ from the table of dwarf_python_api (new maximum, other indexes) - after a change of firmware for instance. Exposures are sent by index, so this table has then to be updated.
     Camera settings: "Auto parameters for captures", a separate switch shown when the Dwarf has it: the Dwarf then takes its own exposure and gain. A program turns it off before setting its exposure and gain, which the Dwarf would otherwise replace at the start of the capture.
 
   ### BugFix

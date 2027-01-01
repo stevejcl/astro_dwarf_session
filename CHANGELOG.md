@@ -16,6 +16,7 @@
     Camera settings: the gain is sent once typed (Enter, or leaving the field), and brought to the nearest the Dwarf accepts. It was sent at each keystroke: 4 while replacing 40.
     Camera settings: with Auto, the gain the Dwarf takes is shown and can't be edited. When Auto ends, the gain used before comes back, instead of one of the photo mode (6 by day).
     Log: a warning, once per connection, when the exposures the Dwarf announces differ from the table of dwarf_python_api (new maximum, other indexes) - after a change of firmware for instance. Exposures are sent by index, so this table has then to be updated.
+    Programs: an exposure or a gain the Dwarf refuses for the Wide camera stops the program, with the reason in the log, as for the Tele. The capture went on with the values already on the Dwarf.
     Camera settings: "Auto parameters for captures", a separate switch shown when the Dwarf has it: the Dwarf then takes its own exposure and gain. A program turns it off before setting its exposure and gain, which the Dwarf would otherwise replace at the start of the capture.
     Home page on a phone: on the card of a connected Dwarf, the battery, temperature and storage are at the right of the picture, like the model of a disconnected one, and the picture is smaller.
     The four instruments of the Dwarf page stay on one line on every screen (a phone lying down had two lines of two), and on a phone the buttons of the home page hold on one line.

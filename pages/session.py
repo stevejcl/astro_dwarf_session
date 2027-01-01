@@ -113,12 +113,12 @@ def _metric_card(label: str, value, unit: str, *, is_low: bool = False) -> None:
     battery/free-storage specifically - "je n'ai pas vu qu'il ne
     restait que 1 Go" was reported from the dashboard card, but this
     page had the exact same gap, its own separate implementation."""
-    with ui.card().classes("flex-1 items-center"):
+    with ui.card().classes("flex-1 min-w-0 items-center text-center gap-1 px-1 py-2 sm:p-4"):
         ui.label(label).classes(
-            "text-xs text-red-6 font-medium" if is_low else "text-xs text-grey-6"
+            "text-xs max-sm:text-[11px] leading-tight " + ("text-red-6 font-medium" if is_low else "text-grey-6")
         )
         ui.label(f"{value if value is not None else '\u2013'}{unit}").classes(
-            "text-lg font-medium text-red-6 animate-pulse" if is_low else "text-lg font-medium"
+            "text-base sm:text-lg font-medium text-red-6 animate-pulse" if is_low else "text-base sm:text-lg font-medium"
         )
 
 
@@ -675,7 +675,11 @@ def build_session_page() -> None:
         with ui.column().classes(
             "w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
         ):
-            with ui.row().classes("items-center justify-between w-full"):
+            # One line on a phone too: the icon buttons give up their margins
+            with ui.row().classes(
+                "items-center justify-between w-full flex-nowrap max-sm:gap-0 max-sm:[&>.q-btn--round]:min-w-0"
+                " max-sm:[&>.q-btn--round]:px-1 max-sm:[&>.q-btn--rectangle]:px-1"
+            ):
                 ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props(
                     "flat round"
                 )
@@ -958,7 +962,9 @@ def build_session_page() -> None:
 
                     # --- Hardware status --------------------------------------
                     if session.is_connected:
-                        with ui.row().classes("w-full gap-2"):
+                        # The four on one line, on a phone too (user-requested
+                        # Jan 2027): the rest of the page is higher on the screen
+                        with ui.row().classes("w-full gap-2 flex-nowrap items-stretch"):
                             battery = full_status.get("BatteryLevelDwarf")
                             _metric_card(
                                 t("battery"), battery, "%",
@@ -969,7 +975,6 @@ def build_session_page() -> None:
                                 full_status.get("TemperatureLevelDwarf"),
                                 "\u00b0C",
                             )
-                        with ui.row().classes("w-full gap-2"):
                             available = full_status.get("availableSizeDwarf")
                             total = full_status.get("totalSizeDwarf")
                             _metric_card(

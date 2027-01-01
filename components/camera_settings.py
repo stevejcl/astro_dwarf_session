@@ -499,8 +499,8 @@ async def _handle_set_exposure(session, camera: str, dwarf_type: str, name) -> N
 
 
 async def _set_exposure_auto(session, camera: str, dwarf_type: str, on: bool, index, quiet: bool = False) -> None:
-    """The exposure on automatic (mode 0: the Dwarf adapts it to the light and
-    its live video goes on), or back to manual at the exposure it reports.
+    """The exposure on automatic (mode 0: the Dwarf adapts it to the light,
+    for the live image), or back to manual at the exposure it reports.
     The auto parameters go off first: with them the Dwarf keeps its own exposure."""
     status = get_client_status(session).get("fullStatus") or {}
     if on and (status.get("takePhotoStarted") or status.get("takeWidePhotoStarted")):

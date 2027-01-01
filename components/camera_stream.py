@@ -67,7 +67,6 @@ class _PreviewHandles:
     image: ui.image
     container: ui.column
     not_available_label: ui.label
-    no_live_hint: ui.row
     rtsp_image: ui.image
     rtsp_container: ui.column
     expansion: ui.expansion
@@ -103,13 +102,6 @@ def _build_preview(cam_config: dict, url: str, rtsp_url: str, show_links: bool) 
                 "text-xs text-grey-5 italic"
             )
             not_available_label.set_visibility(False)
-
-            # Said instead of leaving an empty frame (user-reported Jan 2027:
-            # "Auto in wide mode I have blank screen")
-            with ui.row().classes("ads-camera-no-live w-full items-start gap-2 p-2 no-wrap") as no_live_hint:
-                ui.icon("info").classes("text-lg")
-                ui.label(t("camera_no_live")).classes("text-sm flex-1")
-            no_live_hint.set_visibility(False)
 
             # Auto height instead of fixed breakpoint steps (user-reported
             # Sep 2026: "le flux video a la bonne taille en hauteur" - a
@@ -176,7 +168,6 @@ def _build_preview(cam_config: dict, url: str, rtsp_url: str, show_links: bool) 
         image=image,
         container=container,
         not_available_label=not_available_label,
-        no_live_hint=no_live_hint,
         rtsp_image=rtsp_image,
         rtsp_container=rtsp_container,
         expansion=expansion,
@@ -545,7 +536,6 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
                 if preview.image.source:
                     preview.image.set_source("")
 
-                preview.no_live_hint.set_visibility(False)
                 preview.last_stacked = None
             return
         result = get_client_status(session)
@@ -557,11 +547,6 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
         # see in the Tele preview meanwhile), re-read on progress
         from components import device_task
         megastack_thumb = device_task.megastack_preview_url(session)
-        capturing = (
-            scheduler_runner.is_running(session.dwarf_uid)
-            or full_status.get("takePhotoStarted")
-            or full_status.get("takeWidePhotoStarted")
-        )
 
         for preview in previews:
             if megastack_thumb and preview.cam_id == 0 and preview.expansion.value:
@@ -571,7 +556,6 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
                     preview.rtsp_image.set_source("")
                 preview.rtsp_container.set_visibility(False)
                 preview.not_available_label.set_visibility(False)
-                preview.no_live_hint.set_visibility(False)
                 preview.container.set_visibility(True)
                 if preview.image.source != megastack_thumb:
                     preview.image.set_source(megastack_thumb)
@@ -592,13 +576,7 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
             # right after a reconnect - see the module docstring above)
             # -> HTTP snapshot preview, the safe default that never
             # needs starting a worker thread.
-            stream_type = by_camera.get(preview.cam_id)
-            is_rtsp = stream_type == 1
-            # No live video and nothing being stacked: the Dwarf stops its
-            # video from 1 s of exposure on, which its auto parameters may choose
-            preview.no_live_hint.set_visibility(
-                show_links and stream_type is not None and not is_rtsp and not capturing
-            )
+            is_rtsp = by_camera.get(preview.cam_id) == 1
             preview.container.set_visibility(not is_rtsp)
             preview.not_available_label.set_visibility(False)
             preview.rtsp_container.set_visibility(is_rtsp)

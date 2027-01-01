@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.2.13] - Unreleased
+## [3.2.12.1] - Unreleased
 
   ### BugFix
     Camera settings: the current exposure, gain, IR filter and number of frames are read from the Dwarf when the section opens, and by its reload button. The fields stayed empty until a value was changed, and the button did nothing.

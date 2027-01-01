@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.2.13] - Unreleased
+## [3.2.12.1] - Unreleased
 
   ### Add
     Camera settings: automatic exposure, for the live image. An "Auto" button is under the settings of each camera, and "Auto" is in the list of exposures; the button again, or choosing an exposure, goes back to manual.

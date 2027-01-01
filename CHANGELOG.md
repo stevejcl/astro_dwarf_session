@@ -2,6 +2,10 @@
 
 ## [3.2.13] - Unreleased
 
+  ### Add
+    Camera settings: automatic exposure, for the live image. An "Auto" button is under the settings of each camera, and "Auto" is in the list of exposures; the button again, or choosing an exposure, goes back to manual.
+    Camera settings: "Auto parameters for captures", a separate switch shown when the Dwarf has it: the Dwarf then takes its own exposure and gain. A program turns it off before setting its exposure and gain, which the Dwarf would otherwise replace at the start of the capture.
+
   ### BugFix
     Camera settings: the current exposure, gain, IR filter and number of frames are read from the Dwarf when the section opens, and by its reload button. The fields stayed empty until a value was changed, and the button did nothing.
 

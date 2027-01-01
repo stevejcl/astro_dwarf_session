@@ -2,6 +2,7 @@ import json
 import time
 from datetime import datetime, timedelta
 
+from components import auto_params
 from components.site_time import session_now
 
 from dwarf_python_api.lib.dwarf_utils import perform_GoLive
@@ -720,6 +721,8 @@ def start_dwarf_session(program, stop_event=None, session=None, progress_callbac
         # Astro Photo
         if take_photo:
             log.notice(f"Processing Astro Photo Session : {count_val} images")
+            if exp_val or gain_val:
+                auto_params.turn_off_for_program(session, "tele")
             if exp_val:
                 continue_action = _set_checked(
                     "exposure", exp_val,
@@ -906,6 +909,8 @@ def start_dwarf_session(program, stop_event=None, session=None, progress_callbac
                 verify_action(continue_action, "step_1e", progress_callback=progress_callback)
 
             log.notice(f"Processing Astro Wide Photo Session : {wide_count_val} images")
+            if wide_exp_val or wide_gain_val:
+                auto_params.turn_off_for_program(session, "wide")
             if wide_exp_val:
                 continue_action = perform_set_astro_exposure_by_name_v3(wide_exp_val, dwarf_id=str(config_to_dwarf_id_str(dwarf_id)), camera="wide", session=session)
                 if interrupted(): return

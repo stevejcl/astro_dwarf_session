@@ -20,6 +20,8 @@ every other command in this app (see components/connection_health.py's
 CONCURRENCY NOTE for why that lock exists)."""
 from __future__ import annotations
 
+import asyncio
+
 from nicegui import run, ui
 
 from dwarf_python_api.get_config_data import config_to_dwarf_id_str
@@ -36,6 +38,7 @@ from dwarf_python_api.lib.data_wide_utils import (
     allowed_wide_exposuresD3,
     allowed_wide_exposuresMini,
 )
+from dwarf_python_api.lib.dwarf_session_socket import get_client_status
 from dwarf_python_api.lib.dwarf_utils import (
     PARAM_ID_ASTRO_EXPOSURE,
     PARAM_ID_ASTRO_GAIN,
@@ -44,16 +47,16 @@ from dwarf_python_api.lib.dwarf_utils import (
     PARAM_ID_ASTRO_WIDE_GAIN,
     PARAM_ID_ASTRO_STACK_COUNT_TELE,
     PARAM_ID_ASTRO_STACK_COUNT_WIDE,
-    perform_read_camera_params_http_v3,
     perform_read_gain_v3,
     perform_set_astro_exposure_by_name_v3,
+    perform_set_astro_exposure_v3,
     perform_set_astro_gain_v3,
     perform_set_ir_filter_v3,
     perform_set_astro_ir_filter_v3,
     perform_set_astro_stack_count_v3,
 )
 
-from components import connection_health
+from components import auto_params, connection_health
 from components.i18n import t
 
 # IR/Astro filter - TELE ONLY: the underlying command is
@@ -202,20 +205,36 @@ def _cached_values(session, camera: str, dwarf_type: str) -> dict:
     }
 
 
-def _values_from_http(params: dict, camera: str, dwarf_type: str) -> dict:
-    """The same four values out of perform_read_camera_params_http_v3()."""
+def _values_from_http(data: dict, camera: str, dwarf_type: str) -> dict:
+    """The same four values out of read_astro_settings(), plus:
+    "auto_exposure": the exposure alone is on automatic (the live image);
+    "auto_params": the Dwarf's "auto parameters" for captures, True / False,
+    None for a Dwarf without that switch (components/auto_params.py)."""
     cam_id = 1 if camera == "wide" else 0
-    cam = (params.get("cameras") or {}).get(cam_id) or {}
-    exposure = cam.get("exposure") or {}
+
+    def of_camera(key) -> dict:
+        return next((c for c in (data.get(key) or []) if c.get("cameraId") == cam_id), {})
+
+    def general(entry: dict, name: str):
+        return next((p.get("currentValue") for p in (entry.get("generalParams") or []) if p.get("name") == name), None)
+
+    cam = of_camera("cameraParams")
+    special = cam.get("specialParams") or {}
+    exposure = special.get("exp") or {}
+    index = exposure.get("currentValue")
     table = _exposure_table(camera, dwarf_type)
-    name = _name_at(table, exposure.get("value"))
-    if name is None and exposure.get("name") in [v["name"] for v in table.values]:
-        name = exposure["name"]
+    name = _name_at(table, index)
+    if name is None:   # an index our table doesn't have: the Dwarf's own list
+        own = next((v.get("name") for v in (exposure.get("values") or []) if v.get("value") == index), None)
+        name = own if own in [v["name"] for v in table.values] else None
     return {
         "exposure": name,
-        "gain": (cam.get("gain") or {}).get("value"),
-        "filter": None if cam_id else _name_at(_ir_filter_table(dwarf_type), cam.get("filterType")),
-        "count": ((params.get("tech_settings") or {}).get(cam_id) or {}).get("stackCount"),
+        "gain": (special.get("gain") or {}).get("currentValue"),
+        "filter": None if cam_id else _name_at(_ir_filter_table(dwarf_type), general(cam, "filterType")),
+        "count": general(of_camera("shootingTechSettings"), "stackCount"),
+        "auto_params": auto_params.auto_state(data, camera),
+        "auto_exposure": exposure.get("currentMode") == 0,
+        "exposure_index": index,
     }
 
 
@@ -228,12 +247,14 @@ async def _read_from_dwarf(session, dwarf_type: str) -> dict | None:
 
     if not session.is_connected or (dwarf_type == "2" and scheduler_runner.is_running(session.dwarf_uid)):
         return None
-    params = await run.io_bound(perform_read_camera_params_http_v3, _ASTRO_MODE_ID, session=session)
-    return params if isinstance(params, dict) and params.get("cameras") else None
+    return await run.io_bound(auto_params.read_astro_settings, session)
 
 
-# shootingMode id of the astro mode (the one whose settings are shown here)
-_ASTRO_MODE_ID = 2
+# Value of the "Auto" choice of the exposure list
+_AUTO = "auto"
+# Before reading back: the Dwarf applies a change a moment after its reply
+_SETTLE_S = 1.0
+
 
 def build_camera_settings(session) -> None:
     """Call once, inline in the page - not inside a periodically
@@ -258,7 +279,14 @@ def build_camera_settings(session) -> None:
                     tele_count = values["count"]
                 else:
                     values["count"] = tele_count   # one field for both cameras: the tele's count, as before
-                _camera_row(session, camera, dwarf_type, values)
+                _camera_row(session, camera, dwarf_type, values, _reread)
+
+    async def _reread() -> None:
+        """After an Auto went on or off: the Dwarf changes exposure and gain itself."""
+        await asyncio.sleep(_SETTLE_S)
+        params = await _read_from_dwarf(session, dwarf_type)
+        if params is not None:
+            _show(params)
 
     async def _first_read() -> None:
         params = await _read_from_dwarf(session, dwarf_type)
@@ -290,10 +318,47 @@ def build_camera_settings(session) -> None:
     ui.timer(0.5, _first_read, once=True)
 
 
-def _camera_row(session, camera: str, dwarf_type: str, values: dict) -> None:
+def _camera_row(session, camera: str, dwarf_type: str, values: dict, reread) -> None:
+    """reread: shows again what the Dwarf reports, after an Auto went on or off."""
     gain_min, gain_max = _gain_range(camera)
     exposures = _exposure_names(camera, dwarf_type)
     filters = _ir_filter_names(dwarf_type)
+
+    # Two different things: the exposure on automatic (live image), and the auto
+    # parameters (captures), with which the Dwarf takes its own exposure and
+    # gain. Choosing an exposure goes back to manual for both.
+    auto_on = bool(values.get("auto_params"))
+    is_auto = bool(values.get("auto_exposure")) and not auto_on
+
+    async def _on_exposure(e) -> None:
+        if e.value == _AUTO:
+            await _set_exposure_auto(session, camera, dwarf_type, True, values.get("exposure_index"))
+            await reread()
+        elif auto_on or is_auto:
+            if not auto_on or await _switch_auto_params(session, camera, False):
+                await _handle_set_exposure(session, camera, dwarf_type, e.value)
+            await reread()
+        else:
+            await _handle_set_exposure(session, camera, dwarf_type, e.value)
+
+    async def _on_gain(e) -> None:
+        await _handle_set_gain(session, camera, e.value)
+        if is_auto and e.value is not None:
+            # The Dwarf puts an automatic exposure back to manual when a gain is set
+            await _set_exposure_auto(session, camera, dwarf_type, True, values.get("exposure_index"), quiet=True)
+
+    async def _toggle_auto() -> None:
+        auto_button.props("loading")
+        await _set_exposure_auto(session, camera, dwarf_type, not is_auto, values.get("exposure_index"))
+        await reread()
+        if not auto_button.is_deleted:
+            auto_button.props(remove="loading")
+
+    async def _on_auto_params(e) -> None:
+        on = bool(e.value)
+        if await _switch_auto_params(session, camera, on):
+            ui.notify(t("auto_params_on") if on else t("auto_params_off"), type="positive")
+        await reread()
 
     label = t("camera_tele") if camera == "tele" else t("camera_wide")
 
@@ -301,22 +366,24 @@ def _camera_row(session, camera: str, dwarf_type: str, values: dict) -> None:
         ui.label(label).classes("text-xs text-grey-6 w-12 shrink-0")
 
         ui.select(
-            exposures,
-            value=values["exposure"] if values["exposure"] in exposures else None,
+            {_AUTO: t("auto"), **{name: name for name in exposures}},
+            value=_AUTO if is_auto else values["exposure"] if values["exposure"] in exposures else None,
             label=t("exposure"),
-            on_change=lambda e, cam=camera: _handle_set_exposure(
-                session, cam, dwarf_type, e.value
-            ),
+            on_change=_on_exposure,
         ).classes("flex-1").props("dense")
 
-        ui.number(
-            label=t("gain"),
+        gain_input = ui.number(
+            label=f"{t('gain')} ({t('auto')})" if auto_on else t("gain"),
             value=values["gain"],
             min=gain_min,
             max=gain_max,
             step=_GAIN_STEP,
-            on_change=lambda e, cam=camera: _handle_set_gain(session, cam, e.value),
+            on_change=_on_gain,
         ).classes("w-24").props("dense")
+        if auto_on:
+            # A gain sent now would be replaced by the Dwarf's own
+            gain_input.disable()
+            gain_input.tooltip(t("auto_gain_hint"))
 
         if camera == "tele":
             ui.select(
@@ -350,6 +417,16 @@ def _camera_row(session, camera: str, dwarf_type: str, values: dict) -> None:
             for event in ("blur", "keydown.enter"):
                 count_input.on(event, _send_count)
 
+    if values.get("auto_exposure") is not None:   # the Dwarf's settings are read
+        with ui.row().classes("w-full items-center gap-3 pl-14"):
+            auto_button = ui.button(t("auto"), on_click=_toggle_auto).props(
+                f"dense no-caps size=sm {'unelevated' if is_auto else 'outline'}"
+            ).classes("px-2").tooltip(t("auto_hint"))
+            if values.get("auto_params") is not None:
+                ui.switch(t("auto_params"), value=auto_on, on_change=_on_auto_params).props("dense").classes(
+                    "text-sm"
+                ).tooltip(t("auto_params_hint"))
+
 
 async def _handle_set_exposure(session, camera: str, dwarf_type: str, name) -> None:
     if name is None:
@@ -379,6 +456,55 @@ async def _handle_set_exposure(session, camera: str, dwarf_type: str, name) -> N
         t("exposure_set", value=name) if success else t("command_failed"),
         type="positive" if success else "negative",
     )
+
+
+async def _set_exposure_auto(session, camera: str, dwarf_type: str, on: bool, index, quiet: bool = False) -> None:
+    """The exposure on automatic (mode 0: the Dwarf adapts it to the light,
+    for the live image), or back to manual at the exposure it reports.
+    The auto parameters go off first: with them the Dwarf keeps its own exposure."""
+    status = get_client_status(session).get("fullStatus") or {}
+    if on and (status.get("takePhotoStarted") or status.get("takeWidePhotoStarted")):
+        ui.notify(t("auto_not_in_capture"), type="warning")
+        return
+    dwarf_uid = session.dwarf_uid
+    if not connection_health.try_acquire_command_slot(dwarf_uid):
+        ui.notify(t("device_busy"), type="warning")
+        return
+    if index is None:
+        index = _exposure_table(camera, dwarf_type).default_value_index
+
+    def _send() -> bool:
+        data = auto_params.read_astro_settings(session) if on else None
+        if data is not None and auto_params.auto_state(data, camera) and not auto_params.set_auto(
+            session, camera, False, data
+        ):
+            return False
+        return perform_set_astro_exposure_v3(
+            int(index), camera=camera, mode=0 if on else 1, session=session
+        ) is not False
+
+    try:
+        done = await run.io_bound(_send)
+    finally:
+        connection_health.release_command_slot(dwarf_uid)
+    if not done:
+        ui.notify(t("command_failed"), type="negative")
+    elif not quiet:
+        ui.notify(t("auto_set") if on else t("auto_off"), type="positive")
+
+
+async def _switch_auto_params(session, camera: str, on: bool) -> bool:
+    dwarf_uid = session.dwarf_uid
+    if not connection_health.try_acquire_command_slot(dwarf_uid):
+        ui.notify(t("device_busy"), type="warning")
+        return False
+    try:
+        done = await run.io_bound(auto_params.set_auto, session, camera, on)
+    finally:
+        connection_health.release_command_slot(dwarf_uid)
+    if not done:
+        ui.notify(t("command_failed"), type="negative")
+    return bool(done)
 
 
 async def _handle_set_gain(session, camera: str, value) -> None:

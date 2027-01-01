@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import asyncio
 
-from nicegui import app, run, ui
+from nicegui import app, context, run, ui
 
 import dwarf_python_api.lib.my_logger as log
 from dwarf_python_api.get_config_data import config_to_dwarf_id_str
@@ -297,6 +297,30 @@ _SETTLE_S = 1.0
 _OPEN_KEYS = {"tele": "camera_settings_open_tele", "wide": "camera_settings_open_wide"}
 
 
+async def _put_back(session, camera: str, dwarf_type: str, field, known: dict, key: str, tried) -> None:
+    """A change the Dwarf didn't take: the field goes back to the value known
+    before, then to the one the Dwarf reports if it differs (user-requested
+    Jan 2027: it kept the refused value). Nothing is changed in a field edited
+    again meanwhile."""
+
+    def show(value) -> None:
+        known["value"] = value   # first: the lists send only what differs from it
+        field.set_value(value)
+        known["edited"] = False
+
+    if field.is_deleted or field.value != tried:
+        return
+    show(known["value"])
+    await asyncio.sleep(_SETTLE_S)
+    params = await _read_from_dwarf(session, dwarf_type)
+    if params is None or field.is_deleted or known.get("edited") or field.value != known["value"]:
+        return
+    read = _values_from_http(params, camera, dwarf_type)
+    value = _AUTO if key == "exposure" and read["auto_exposure"] else read[key]
+    if value is not None and value != known["value"] and value in getattr(field, "options", [value]):
+        show(value)
+
+
 def build_camera_settings(session) -> None:
     """Call once, inline in the page - not inside a periodically
     refreshed container. One block per camera (tele, wide), folded on its
@@ -430,21 +454,37 @@ def _camera_row(session, camera: str, dwarf_type: str, values: dict, reread) -> 
                 _manual_gains[(session.dwarf_uid, camera)] = values["gain"]
             choices = {_AUTO: t("auto"), **{name: name for name in exposures}}
 
-            async def _on_exposure(e) -> None:
-                if e.value == _AUTO:
-                    await _set_exposure_auto(session, camera, dwarf_type, True, values.get("exposure_index"))
+            async def _read_again(field) -> None:
+                """Sent, but the fields were rebuilt meanwhile, with what was read before."""
+                if field.is_deleted:
                     await reread()
-                elif auto_on or is_auto:
-                    if not auto_on or await _switch_auto_params(session, camera, False):
-                        if await _handle_set_exposure(session, camera, dwarf_type, e.value):
-                            await _gain_after_auto(session, camera, dwarf_type)
-                    await reread()
-                else:
-                    await _handle_set_exposure(session, camera, dwarf_type, e.value)
 
-            ui.select(
+            exposure = {"value": _AUTO if is_auto else values["exposure"] if values["exposure"] in exposures else None}
+
+            async def _on_exposure(e) -> None:
+                if e.value == exposure["value"]:   # put back after a refusal
+                    return
+                if e.value == _AUTO:
+                    done = await _set_exposure_auto(session, camera, dwarf_type, True, values.get("exposure_index"))
+                elif auto_on or is_auto:
+                    done = not auto_on or await _switch_auto_params(session, camera, False)
+                    done = done and await _handle_set_exposure(session, camera, dwarf_type, e.value)
+                    if done:
+                        await _gain_after_auto(session, camera, dwarf_type)
+                else:
+                    if await _handle_set_exposure(session, camera, dwarf_type, e.value):
+                        exposure["value"] = e.value
+                        await _read_again(exposure_input)
+                    else:
+                        await _put_back(session, camera, dwarf_type, exposure_input, exposure, "exposure", e.value)
+                    return
+                if not done and not exposure_input.is_deleted and exposure_input.value == e.value:
+                    exposure_input.set_value(exposure["value"])
+                await reread()
+
+            exposure_input = ui.select(
                 choices,
-                value=_AUTO if is_auto else values["exposure"] if values["exposure"] in exposures else None,
+                value=exposure["value"],
                 label=t("exposure"),
                 on_change=_on_exposure,
             ).classes("ads-form-field").props("outlined dense")
@@ -477,16 +517,30 @@ def _camera_row(session, camera: str, dwarf_type: str, values: dict, reread) -> 
                 if gain is not None and gain != gain_sent["value"]:
                     if await _handle_set_gain(session, camera, gain):
                         gain_sent["value"] = _manual_gains[(session.dwarf_uid, camera)] = gain
+                        await _read_again(gain_input)
+                    else:
+                        await _put_back(session, camera, dwarf_type, gain_input, gain_sent, "gain", gain)
 
             for event in ("blur", "keydown.enter"):
                 gain_input.on(event, _send_gain)
 
             if camera == "tele":
-                ui.select(
+                ir_filter = {"value": values["filter"] if values["filter"] in filters else None}
+
+                async def _on_filter(e) -> None:
+                    if e.value == ir_filter["value"]:   # put back after a refusal
+                        return
+                    if await _handle_set_ir_filter(session, dwarf_type, e.value):
+                        ir_filter["value"] = e.value
+                        await _read_again(filter_input)
+                    else:
+                        await _put_back(session, camera, dwarf_type, filter_input, ir_filter, "filter", e.value)
+
+                filter_input = ui.select(
                     filters,
-                    value=values["filter"] if values["filter"] in filters else None,
+                    value=ir_filter["value"],
                     label=t("ir_filter"),
-                    on_change=lambda e: _handle_set_ir_filter(session, dwarf_type, e.value),
+                    on_change=_on_filter,
                 ).classes("ads-form-field").props("outlined dense")
 
             # Number of frames of a capture started from the Actions (user-
@@ -504,13 +558,18 @@ def _camera_row(session, camera: str, dwarf_type: str, values: dict, reread) -> 
             ).tooltip(t("stack_count_hint"))
             # Only once edited: the field shows the Dwarf's own count, leaving it
             # untouched must send nothing
-            edited = {"value": False}
-            count_input.on_value_change(lambda _e: edited.update(value=True))
+            count_sent = {"value": values["count"], "edited": False}
+            count_input.on_value_change(lambda _e: count_sent.update(edited=True))
 
             async def _send_count() -> None:
-                if edited["value"]:
-                    edited["value"] = False
-                    await _handle_set_stack_count(session, camera, count_input.value)
+                if count_sent["edited"]:
+                    count_sent["edited"] = False
+                    count = count_input.value
+                    if await _handle_set_stack_count(session, camera, count):
+                        count_sent["value"] = count
+                        await _read_again(count_input)
+                    else:
+                        await _put_back(session, camera, dwarf_type, count_input, count_sent, "count", count)
 
             for event in ("blur", "keydown.enter"):
                 count_input.on(event, _send_count)
@@ -518,8 +577,12 @@ def _camera_row(session, camera: str, dwarf_type: str, values: dict, reread) -> 
         if values.get("auto_params") is not None:
             async def _on_auto_params(e) -> None:
                 on = bool(e.value)
+                if on == auto_on:   # put back after a refusal
+                    return
                 if await _switch_auto_params(session, camera, on):
                     ui.notify(t("auto_params_on") if on else t("auto_params_off"), type="positive")
+                elif not e.sender.is_deleted:
+                    e.sender.set_value(auto_on)
                 await reread()
 
             ui.switch(t("auto_params"), value=auto_on, on_change=_on_auto_params).props("dense").classes(
@@ -527,12 +590,28 @@ def _camera_row(session, camera: str, dwarf_type: str, values: dict, reread) -> 
             ).tooltip(t("auto_params_hint"))
 
 
+def _notifier():
+    """ui.notify for the page of this click: still shown when the settings were
+    read again, so their fields rebuilt, while the command was waiting."""
+    try:
+        client = context.client
+    except RuntimeError:   # rebuilt already
+        return lambda *_args, **_kwargs: None
+
+    def notify(message: str, **kwargs) -> None:
+        with client:
+            ui.notify(message, **kwargs)
+
+    return notify
+
+
 async def _handle_set_exposure(session, camera: str, dwarf_type: str, name) -> bool:
     if name is None:
         return False
     dwarf_uid = session.dwarf_uid
-    if not connection_health.try_acquire_command_slot(dwarf_uid):
-        ui.notify(t("device_busy"), type="warning")
+    notify = _notifier()
+    if not await connection_health.wait_for_command_slot(dwarf_uid, caller="camera_settings"):
+        notify(t("device_busy"), type="warning")
         return False
     try:
         result = await run.io_bound(
@@ -551,7 +630,7 @@ async def _handle_set_exposure(session, camera: str, dwarf_type: str, name) -> b
     # (confirmed via a real log: SET EXPOSURE (V3) -> 0 / SUCCESS, but
     # the UI showed "command failed" because of exactly this).
     success = result is not False
-    ui.notify(
+    notify(
         t("exposure_set", value=name) if success else t("command_failed"),
         type="positive" if success else "negative",
     )
@@ -562,13 +641,14 @@ async def _set_exposure_auto(session, camera: str, dwarf_type: str, on: bool, in
     """The exposure on automatic (mode 0: the Dwarf adapts it to the light,
     for the live image), or back to manual at the exposure it reports.
     The auto parameters go off first: with them the Dwarf keeps its own exposure."""
+    notify = _notifier()
     status = get_client_status(session).get("fullStatus") or {}
     if on and (status.get("takePhotoStarted") or status.get("takeWidePhotoStarted")):
-        ui.notify(t("auto_not_in_capture"), type="warning")
+        notify(t("auto_not_in_capture"), type="warning")
         return False
     dwarf_uid = session.dwarf_uid
-    if not connection_health.try_acquire_command_slot(dwarf_uid):
-        ui.notify(t("device_busy"), type="warning")
+    if not await connection_health.wait_for_command_slot(dwarf_uid, caller="camera_settings"):
+        notify(t("device_busy"), type="warning")
         return False
     if index is None:
         index = _exposure_table(camera, dwarf_type).default_value_index
@@ -588,9 +668,9 @@ async def _set_exposure_auto(session, camera: str, dwarf_type: str, on: bool, in
     finally:
         connection_health.release_command_slot(dwarf_uid)
     if not done:
-        ui.notify(t("command_failed"), type="negative")
+        notify(t("command_failed"), type="negative")
     else:
-        ui.notify(t("auto_set") if on else t("auto_off"), type="positive")
+        notify(t("auto_set") if on else t("auto_off"), type="positive")
     return done
 
 
@@ -611,15 +691,16 @@ async def _gain_after_auto(session, camera: str, dwarf_type: str) -> None:
 
 async def _switch_auto_params(session, camera: str, on: bool) -> bool:
     dwarf_uid = session.dwarf_uid
-    if not connection_health.try_acquire_command_slot(dwarf_uid):
-        ui.notify(t("device_busy"), type="warning")
+    notify = _notifier()
+    if not await connection_health.wait_for_command_slot(dwarf_uid, caller="camera_settings"):
+        notify(t("device_busy"), type="warning")
         return False
     try:
         done = await run.io_bound(auto_params.set_auto, session, camera, on)
     finally:
         connection_health.release_command_slot(dwarf_uid)
     if not done:
-        ui.notify(t("command_failed"), type="negative")
+        notify(t("command_failed"), type="negative")
     return bool(done)
 
 
@@ -627,8 +708,9 @@ async def _handle_set_gain(session, camera: str, value) -> bool:
     if value is None:
         return False
     dwarf_uid = session.dwarf_uid
-    if not connection_health.try_acquire_command_slot(dwarf_uid):
-        ui.notify(t("device_busy"), type="warning")
+    notify = _notifier()
+    if not await connection_health.wait_for_command_slot(dwarf_uid, caller="camera_settings"):
+        notify(t("device_busy"), type="warning")
         return False
     try:
         result = await run.io_bound(
@@ -637,48 +719,52 @@ async def _handle_set_gain(session, camera: str, value) -> bool:
     finally:
         connection_health.release_command_slot(dwarf_uid)
     success = result is not False  # see _handle_set_exposure() for why
-    ui.notify(
+    notify(
         t("gain_set", value=int(value)) if success else t("command_failed"),
         type="positive" if success else "negative",
     )
     return success
 
 
-async def _handle_set_ir_filter(session, dwarf_type: str, name) -> None:
+async def _handle_set_ir_filter(session, dwarf_type: str, name) -> bool:
     if name is None:
-        return
+        return False
     dwarf_uid = session.dwarf_uid
-    if not connection_health.try_acquire_command_slot(dwarf_uid):
-        ui.notify(t("device_busy"), type="warning")
-        return
+    notify = _notifier()
+    if not await connection_health.wait_for_command_slot(dwarf_uid, caller="camera_settings"):
+        notify(t("device_busy"), type="warning")
+        return False
     index = _ir_filter_index_by_name(dwarf_type, name)
     try:
         result = await run.io_bound(perform_set_astro_ir_filter_v3, index, session=session)
     finally:
         connection_health.release_command_slot(dwarf_uid)
     success = result is not False  # see _handle_set_exposure() for why
-    ui.notify(
+    notify(
         t("ir_filter_set", value=name) if success else t("command_failed"),
         type="positive" if success else "negative",
     )
+    return success
 
 
-async def _handle_set_stack_count(session, camera: str, value) -> None:
+async def _handle_set_stack_count(session, camera: str, value) -> bool:
     """The count of this camera: a capture from the Actions uses the one
     of the camera it starts."""
     if value is None or int(value) < 1:
-        return
+        return False
     count = min(int(value), 999)
     dwarf_uid = session.dwarf_uid
-    if not connection_health.try_acquire_command_slot(dwarf_uid):
-        ui.notify(t("device_busy"), type="warning")
-        return
+    notify = _notifier()
+    if not await connection_health.wait_for_command_slot(dwarf_uid, caller="camera_settings"):
+        notify(t("device_busy"), type="warning")
+        return False
     try:
         result = await run.io_bound(perform_set_astro_stack_count_v3, count, camera=camera, session=session)
     finally:
         connection_health.release_command_slot(dwarf_uid)
     success = result is not False  # see _handle_set_exposure() for why
-    ui.notify(
+    notify(
         t("stack_count_set", value=count) if success else t("command_failed"),
         type="positive" if success else "negative",
     )
+    return success

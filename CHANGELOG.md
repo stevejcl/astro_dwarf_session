@@ -12,6 +12,8 @@
     On a phone, the Dwarf page shows the four instruments (battery, temperature, storage) in one low row and a lower banner: the camera image is higher on the screen.
     Camera settings: the current exposure, gain, IR filter and number of frames are read from the Dwarf when the section opens, and by its reload button. The fields stayed empty until a value was changed, and the button did nothing.
     Camera settings: they appear on the open page of a Dwarf as soon as it is connected, also by the automatic reconnection, the home page or another tab (a reload of the page was needed), and go away when the connection is lost.
+    Camera settings: a change refused by the Dwarf, or while another command is being sent, no longer stays in the field: the value really on the Dwarf comes back, and the message says why.
+    Camera settings: a change waits up to 6 s for the command being sent, instead of being refused at once (the connection check, sent soon after the page opens).
     Camera settings: automatic exposure, for the live image. An "Auto" button is in the title line of each block, and "Auto" is in the list of exposures; the button again, or choosing an exposure, goes back to manual. The reload button is now in the title line too.
     Camera settings: the gain of the Wide camera of a Dwarf 3 goes down to 0, in the program editor too (the minimum was 40, the one of the Tele). The range the Dwarf itself gives is used when it gives one.
     Camera settings: the gain is sent once typed (Enter, or leaving the field), and brought to the nearest the Dwarf accepts. It was sent at each keystroke: 4 while replacing 40.

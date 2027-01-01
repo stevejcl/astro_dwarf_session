@@ -426,6 +426,7 @@ TRANSLATIONS: dict[str, str] = {
     "logs_filter_placeholder":      "Filtrer (ex : un nom d'appareil, ERROR...)",
     "logs_autoscroll":              "D\u00e9filement automatique",
     "logs_empty":                   "Aucune ligne correspondante pour l'instant.",
+    "camera_no_live": "Pas d'image en direct pour cette caméra : le Dwarf arrête sa vidéo quand l'exposition est de 1 s ou plus, ce qu'Auto peut choisir de lui-même. Pour revoir l'image, désactivez Auto et choisissez une exposition plus courte. Pendant une capture, l'image empilée s'affiche ici.",
     "camera_stream_http_not_available": "Non disponible pour l'instant - le tele est en vue directe (RTSP), pas en mode stacking. Cet aper\u00e7u appara\u00eet automatiquement d\u00e8s qu'une session astro d\u00e9marre.",
     "stream_addresses":             "Adresses des flux",
     "display_source_label":         "Aper\u00e7u :",

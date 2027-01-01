@@ -362,6 +362,7 @@ TRANSLATIONS: dict[str, str] = {
     'logs_filter_placeholder': 'Filter (bijv. apparaatnaam, ERROR…)',
     'logs_autoscroll': 'Automatisch scrollen',
     'logs_empty': 'Nog geen overeenkomende logregels.',
+    "camera_no_live": "Geen livebeeld van deze camera: de Dwarf stopt zijn livevideo bij een belichting van 1 s of langer, en Auto kan die zelf kiezen. Zet Auto uit en kies een kortere belichting om het beeld weer te zien. Tijdens een opname verschijnt hier het gestapelde beeld.",
     'camera_stream_http_not_available': 'Momenteel niet beschikbaar: de telecamera staat in livebeeldmodus (RTSP), niet in stapelmodus. Dit verschijnt automatisch zodra een astronomische sessie begint.',
     "stream_addresses": "Streamadressen",
     'display_source_label': 'Voorbeeld:',

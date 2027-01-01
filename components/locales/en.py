@@ -426,6 +426,7 @@ TRANSLATIONS: dict[str, str] = {
     "logs_filter_placeholder":      "Filter (e.g. a device name, ERROR...)",
     "logs_autoscroll":              "Auto-scroll",
     "logs_empty":                   "No matching log lines yet.",
+    "camera_no_live": "No live image from this camera: the Dwarf stops its live video when the exposure is 1 s or more, which Auto can choose by itself. To see the image again, turn Auto off and choose a shorter exposure. During a capture, the stacked image is shown here.",
     "camera_stream_http_not_available": "Not available right now - the tele camera is in live view (RTSP), not stacking mode. This appears automatically once an astro session starts.",
     "stream_addresses":             "Stream addresses",
     "display_source_label":         "Preview:",

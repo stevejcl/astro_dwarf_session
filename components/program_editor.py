@@ -24,6 +24,7 @@ from components.coords import parse_dec_degrees, parse_ra_hours
 from components.camera_settings import (
     _exposure_names,
     _gain_range,
+    clean_gain,
     _GAIN_STEP,
     _ir_filter_index_by_name,
     _ir_filter_names,
@@ -817,8 +818,9 @@ def build_program_editor(session, *, initial_program: dict | None = None, on_sav
                     )
             exposure_input.update()
 
-            gain_min, gain_max = _gain_range(camera)
-            gain_input.props(f"min={gain_min} max={gain_max} step={_GAIN_STEP}")
+            gain_min, gain_max = _gain_range(camera, dwarf_type, session.dwarf_uid)
+            # not props("min=..."): text, on which leaving the field failed
+            gain_input.min, gain_input.max = gain_min, gain_max
             try:
                 current_gain = int(gain_input.value)
             except (TypeError, ValueError):
@@ -827,8 +829,7 @@ def build_program_editor(session, *, initial_program: dict | None = None, on_sav
             # Also snap to the nearest valid step (40, 50, 60...) - a
             # value imported from elsewhere (or hand-edited) might land
             # off-step even after clamping into range.
-            snapped_gain = gain_min + round((clamped_gain - gain_min) / _GAIN_STEP) * _GAIN_STEP
-            snapped_gain = max(gain_min, min(gain_max, snapped_gain))
+            snapped_gain = clean_gain(clamped_gain, (gain_min, gain_max))
             if snapped_gain != current_gain:
                 warnings.append(
                     t("prog_gain_clamped", value=current_gain, clamped=snapped_gain)
@@ -1006,7 +1007,7 @@ def build_program_editor(session, *, initial_program: dict | None = None, on_sav
                 "setup_camera": {
                     "do_action": (not is_wide and not is_no_camera) and int(count_input.value or 0) != 0,
                     "exposure": exposure_input.value or "",
-                    "gain": str(int(gain_input.value)),
+                    "gain": str(clean_gain(gain_input.value, _gain_range("wide" if is_wide else "tele", dwarf_type, session.dwarf_uid))),
                     "binning": binning_input.value if dwarf_type == "3" else cmd["setup_camera"].get("binning", "0"),
                     "ircut": str(_ir_filter_index_by_name(dwarf_type, ir_filter_input.value))
                     if ir_filter_input.value
@@ -1022,7 +1023,7 @@ def build_program_editor(session, *, initial_program: dict | None = None, on_sav
                 "setup_wide_camera": {
                     "do_action": is_wide and int(count_input.value or 0) != 0,
                     "exposure": (exposure_input.value or "") if is_wide else cmd["setup_wide_camera"]["exposure"],
-                    "gain": str(int(gain_input.value)) if is_wide else cmd["setup_wide_camera"]["gain"],
+                    "gain": str(clean_gain(gain_input.value, _gain_range("wide" if is_wide else "tele", dwarf_type, session.dwarf_uid))) if is_wide else cmd["setup_wide_camera"]["gain"],
                     "count": str(int(count_input.value or 0)) if is_wide else cmd["setup_wide_camera"]["count"],
                     "wait_after": wait_after_cam,
                     "end_time": end_time_input.value.strip() if is_wide else cmd["setup_wide_camera"].get("end_time", ""),

@@ -4,9 +4,12 @@
 
   ### Add
     Camera settings: automatic exposure, for the live image. An "Auto" button is under the settings of each camera, and "Auto" is in the list of exposures; the button again, or choosing an exposure, goes back to manual.
+    Camera settings: with Auto, the gain the Dwarf takes is shown and can't be edited. When Auto ends, the gain used before comes back, instead of one of the photo mode (6 by day).
     Camera settings: "Auto parameters for captures", a separate switch shown when the Dwarf has it: the Dwarf then takes its own exposure and gain. A program turns it off before setting its exposure and gain, which the Dwarf would otherwise replace at the start of the capture.
 
   ### BugFix
+    Camera settings: the gain of the Wide camera of a Dwarf 3 goes down to 0, in the program editor too (the minimum was 40, the one of the Tele). The range the Dwarf itself gives is used when it gives one.
+    Camera settings: the gain is sent once typed (Enter, or leaving the field), and brought to the nearest the Dwarf accepts. It was sent at each keystroke: 4 while replacing 40.
     Camera settings: the current exposure, gain, IR filter and number of frames are read from the Dwarf when the section opens, and by its reload button. The fields stayed empty until a value was changed, and the button did nothing.
 
 ## [3.2.12] - 2026-12-30

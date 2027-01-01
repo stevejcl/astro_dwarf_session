@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.12.2] - Unreleased
+
+  ### Add
+    Dwarf page: the camera settings are two blocks, Tele and Wide, each folding on its own (folded at first, then the choice is kept per browser). Auto and the reload button are in the title line of each block.
+    Camera settings: each camera has its own number of frames, which used to be one number for both.
+    On a phone, the buttons of the home page hold on one line, and so do those at the top of the Dwarf page, and the battery, temperature and storage of the Dwarf page.
+
 ## [3.2.12.1] - Unreleased
 
   ### Add

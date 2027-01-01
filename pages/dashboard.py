@@ -130,7 +130,13 @@ def build_dashboard_page() -> None:
         with ui.column().classes(f"w-full {container_width} mx-auto gap-3 p-4"):
             with ui.row().classes("items-center justify-between w-full"):
                 ui.label(t("my_dwarfs")).classes("text-xl")
-                with ui.row().classes("items-center gap-1"):
+                # One line on a phone (user-requested Jan 2027): the buttons
+                # share its width, two lines of them before
+                with ui.row().classes(
+                    "items-center gap-1 flex-nowrap max-sm:w-full max-sm:gap-0 max-sm:justify-between "
+                    "max-sm:[&>.q-btn]:flex-1 max-sm:[&>.q-btn]:min-w-0 max-sm:[&>.q-btn]:max-w-[42px] "
+                    "max-sm:[&>.q-btn]:p-0"
+                ):
                     # TODO: move this into a proper Settings page once one
                     # exists (see dwarfium-scope-archive's pattern in
                     # pages/astro_settings.py) - a bare toggle in the

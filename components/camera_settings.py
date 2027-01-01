@@ -40,6 +40,7 @@ from dwarf_python_api.lib.dwarf_utils import (
     PARAM_ID_ASTRO_WIDE_EXPOSURE,
     PARAM_ID_ASTRO_WIDE_GAIN,
     PARAM_ID_ASTRO_STACK_COUNT_TELE,
+    PARAM_ID_ASTRO_STACK_COUNT_WIDE,
     perform_read_exposure_v3,
     perform_read_gain_v3,
     perform_set_astro_exposure_by_name_v3,
@@ -176,51 +177,53 @@ def _gain_range(camera: str) -> tuple[int, int]:
     return _WIDE_GAIN_RANGE if camera == "wide" else _TELE_GAIN_RANGE
 
 
-# app.storage.user: the section is unfolded or folded (default)
-_OPEN_KEY = "camera_settings_open"
+# app.storage.user, one per camera: its block is unfolded or folded (default)
+_OPEN_KEYS = {"tele": "camera_settings_open_tele", "wide": "camera_settings_open_wide"}
 
 
 def build_camera_settings(session) -> None:
     """Call once, inline in the page - not inside a periodically
-    refreshed container. Renders two rows (tele, wide), each with an
-    exposure dropdown and a gain number field, plus a manual reload
-    button (since values are a firmware-pushed cache, not something we
-    poll automatically here)."""
+    refreshed container. One block per camera (tele, wide), folded on its
+    own, each with its exposure, gain and number of frames, plus a manual
+    reload button (since values are a firmware-pushed cache, not something
+    we poll automatically here)."""
     dwarf_type = config_to_dwarf_id_str(session.config.dwarf_model_id) or "2"
+    _camera_block(session, "tele", dwarf_type)
+    _camera_block(session, "wide", dwarf_type)
 
+
+def _camera_block(session, camera: str, dwarf_type: str) -> None:
     # Foldable, like the actions and the positioning. The choice is kept per
-    # browser: this section is rebuilt after every (re)connection.
+    # browser: these blocks are rebuilt after every (re)connection.
+    key = _OPEN_KEYS[camera]
+    name = t("camera_tele") if camera == "tele" else t("camera_wide")
     with ui.card().classes("ads-form-card ads-camera-settings w-full"), ui.expansion(
-        t("camera_settings"), icon="tune", value=app.storage.user.get(_OPEN_KEY, False),
-        on_value_change=lambda e: app.storage.user.__setitem__(_OPEN_KEY, bool(e.value)),
+        f"{t('camera_settings')} - {name}", icon="tune", value=app.storage.user.get(key, False),
+        on_value_change=lambda e: app.storage.user.__setitem__(key, bool(e.value)),
     ).classes("ads-camera-settings-expansion w-full"):
         with ui.column().classes("ads-form-body w-full"):
             container = ui.column().classes(
                 "ads-form-sections w-full"
             )
-            _render_rows(session, dwarf_type, container)
+            with container:
+                _camera_row(session, camera, dwarf_type)
             with ui.row().classes("ads-form-header w-full"):
                 ui.space()
                 ui.button(
                     icon="refresh",
-                    on_click=lambda: _reload(session, dwarf_type, container),
+                    on_click=lambda: _reload(session, camera, dwarf_type, container),
                 ).props("flat round dense").classes(
                     "ads-form-refresh"
                 )
 
 
-def _render_rows(session, dwarf_type: str, container: ui.column) -> None:
-    with container:
-        _camera_row(session, "tele", dwarf_type)
-        _camera_row(session, "wide", dwarf_type)
-
-
-def _reload(session, dwarf_type: str, container: ui.column) -> None:
+def _reload(session, camera: str, dwarf_type: str, container: ui.column) -> None:
     """Manual re-sync from the cache - the only way values here change
     without the user's own edit, since this section isn't on the
     auto-refresh loop (see module docstring for why)."""
     container.clear()
-    _render_rows(session, dwarf_type, container)
+    with container:
+        _camera_row(session, camera, dwarf_type)
 
 
 def _camera_row(session, camera: str, dwarf_type: str) -> None:
@@ -231,17 +234,7 @@ def _camera_row(session, camera: str, dwarf_type: str) -> None:
     gain_info = perform_read_gain_v3(param_id=gain_param_id, session=session)
     gain_min, gain_max = _gain_range(camera)
 
-    label = t("camera_tele") if camera == "tele" else t("camera_wide")
-
     with ui.column().classes("ads-form-section w-full"):
-        with ui.row().classes("ads-form-section-header"):
-            ui.icon(
-                "videocam"
-            ).classes("ads-form-section-icon")
-            ui.label(label).classes(
-                "ads-form-section-title"
-            )
-
         with ui.element("div").classes("ads-form-grid"):
 
             ui.select(
@@ -268,22 +261,25 @@ def _camera_row(session, camera: str, dwarf_type: str) -> None:
                     value=None,
                     label=t("ir_filter"),
                     on_change=lambda e: _handle_set_ir_filter(session, dwarf_type, e.value),
-                ).classes("ads-form-field ads-form-field-wide").props("outlined dense")
-            else:
-                # Number of frames of a capture started from the Actions (user-
-                # requested Oct 2026) - third on this row, under the tele filter.
-                # Sent on Enter / leaving the field, not at each keystroke.
-                count_info = perform_read_gain_v3(param_id=PARAM_ID_ASTRO_STACK_COUNT_TELE, session=session)
-                count_input = ui.number(
-                    label=t("stack_count"),
-                    value=int(count_info["value"]) if count_info else None,
-                    min=1,
-                    max=999,
-                    step=1,
-                    format="%d",
-                ).classes("ads-form-field ads-form-field-wide").props("outlined dense").tooltip(t("stack_count_hint"))
-                for event in ("blur", "keydown.enter"):
-                    count_input.on(event, lambda _e, field=count_input: _handle_set_stack_count(session, field.value))
+                ).classes("ads-form-field").props("outlined dense")
+
+            # Number of frames of a capture started from the Actions (user-
+            # requested Oct 2026), of this camera. Sent on Enter / leaving the
+            # field, not at each keystroke.
+            count_param_id = PARAM_ID_ASTRO_STACK_COUNT_TELE if camera == "tele" else PARAM_ID_ASTRO_STACK_COUNT_WIDE
+            count_info = perform_read_gain_v3(param_id=count_param_id, session=session)
+            count_input = ui.number(
+                label=t("stack_count"),
+                value=int(count_info["value"]) if count_info else None,
+                min=1,
+                max=999,
+                step=1,
+                format="%d",
+            ).classes("ads-form-field" if camera == "tele" else "ads-form-field ads-form-field-wide").props(
+                "outlined dense"
+            ).tooltip(t("stack_count_hint"))
+            for event in ("blur", "keydown.enter"):
+                count_input.on(event, lambda _e, field=count_input: _handle_set_stack_count(session, camera, field.value))
 
 
 async def _handle_set_exposure(session, camera: str, dwarf_type: str, name) -> None:
@@ -355,8 +351,8 @@ async def _handle_set_ir_filter(session, dwarf_type: str, name) -> None:
     )
 
 
-async def _handle_set_stack_count(session, value) -> None:
-    """The count for both cameras: a capture from the Actions uses the one
+async def _handle_set_stack_count(session, camera: str, value) -> None:
+    """The count of this camera: a capture from the Actions uses the one
     of the camera it starts."""
     if value is None or int(value) < 1:
         return
@@ -366,11 +362,10 @@ async def _handle_set_stack_count(session, value) -> None:
         ui.notify(t("device_busy"), type="warning")
         return
     try:
-        tele = await run.io_bound(perform_set_astro_stack_count_v3, count, camera="tele", session=session)
-        wide = await run.io_bound(perform_set_astro_stack_count_v3, count, camera="wide", session=session)
+        result = await run.io_bound(perform_set_astro_stack_count_v3, count, camera=camera, session=session)
     finally:
         connection_health.release_command_slot(dwarf_uid)
-    success = tele is not False and wide is not False  # see _handle_set_exposure() for why
+    success = result is not False  # see _handle_set_exposure() for why
     ui.notify(
         t("stack_count_set", value=count) if success else t("command_failed"),
         type="positive" if success else "negative",

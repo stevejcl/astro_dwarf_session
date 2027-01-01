@@ -784,7 +784,7 @@ TRANSLATIONS: dict[str, str] = {
     "eon_sum_night_power_off":      "Dwarf \u00e9teint apr\u00e8s {minutes} min",
     "eon_closed_short":             "Objectifs ferm\u00e9s : rouverts au prochain programme",
     "stack_count":                  "Nb poses",
-    "stack_count_hint":             "Nombre de poses d'une capture lanc\u00e9e depuis les Actions (t\u00e9l\u00e9 et grand angle)",
+    "stack_count_hint":             "Nombre de poses d'une capture lanc\u00e9e depuis les Actions avec cette cam\u00e9ra",
     "stack_count_set":              "Nombre de poses r\u00e9gl\u00e9 \u00e0 {value}",
     # Full-screen live view (components/live_view.py)
     "live_open":                   "Plein \u00e9cran",

@@ -634,7 +634,7 @@ TRANSLATIONS: dict[str, str] = {
     'eon_sum_night_power_off': 'Dwarf uitgeschakeld na {minutes} min',
     'eon_closed_short': 'Lenzen gesloten: het volgende programma opent ze opnieuw',
     'stack_count': 'Beelden',
-    'stack_count_hint': 'Aantal beelden van een opname gestart via Acties (tele en wide)',
+    'stack_count_hint': 'Aantal beelden van een opname gestart via Acties met deze camera',
     'stack_count_set': 'Aantal beelden ingesteld op {value}',
     'live_open': 'Volledig scherm',
     'live_no_image': 'Nog geen gestapeld beeld',

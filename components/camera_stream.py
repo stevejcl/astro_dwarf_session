@@ -595,7 +595,7 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
             stream_type = by_camera.get(preview.cam_id)
             is_rtsp = stream_type == 1
             # No live video and nothing being stacked: the Dwarf stops its
-            # video from 1 s of exposure on, which Auto may choose in astro mode
+            # video from 1 s of exposure on, which its auto parameters may choose
             preview.no_live_hint.set_visibility(
                 show_links and stream_type is not None and not is_rtsp and not capturing
             )

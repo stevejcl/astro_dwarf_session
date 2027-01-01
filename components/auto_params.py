@@ -1,4 +1,7 @@
-"""The Dwarf's "Auto" switch (the official app's Auto of the camera settings).
+"""The Dwarf's "auto parameters" switch, for captures.
+
+Not the automatic exposure of the live image, which is the mode of the exposure
+itself (0 = automatic) and is set in components/camera_settings.py.
 
 With it on, the Dwarf chooses the exposure AND the gain itself: it accepts any
 value sent to it, then puts its own back when a capture starts (reported for a

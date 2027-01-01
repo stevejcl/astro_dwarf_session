@@ -12,6 +12,9 @@
     On a phone, the Dwarf page shows the four instruments (battery, temperature, storage) in one low row and a lower banner: the camera image is higher on the screen.
     Camera settings: the current exposure, gain, IR filter and number of frames are read from the Dwarf when the section opens, and by its reload button. The fields stayed empty until a value was changed, and the button did nothing.
     Camera settings: automatic exposure, for the live image. An "Auto" button is in the title line of each block, and "Auto" is in the list of exposures; the button again, or choosing an exposure, goes back to manual. The reload button is now in the title line too.
+    Camera settings: the gain of the Wide camera of a Dwarf 3 goes down to 0, in the program editor too (the minimum was 40, the one of the Tele). The range the Dwarf itself gives is used when it gives one.
+    Camera settings: the gain is sent once typed (Enter, or leaving the field), and brought to the nearest the Dwarf accepts. It was sent at each keystroke: 4 while replacing 40.
+    Camera settings: with Auto, the gain the Dwarf takes is shown and can't be edited. When Auto ends, the gain used before comes back, instead of one of the photo mode (6 by day).
     Camera settings: "Auto parameters for captures", a separate switch shown when the Dwarf has it: the Dwarf then takes its own exposure and gain. A program turns it off before setting its exposure and gain, which the Dwarf would otherwise replace at the start of the capture.
     Home page on a phone: on the card of a connected Dwarf, the battery, temperature and storage are at the right of the picture, like the model of a disconnected one, and the picture is smaller.
     The four instruments of the Dwarf page stay on one line on every screen (a phone lying down had two lines of two), and on a phone the buttons of the home page hold on one line.

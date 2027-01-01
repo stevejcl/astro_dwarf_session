@@ -49,7 +49,7 @@ from nicegui import app, run, ui
 
 import pending_schedules
 from components import connection_health, native_schedule
-from components.camera_settings import _exposure_names, _gain_range, _GAIN_STEP, _ir_filter_names
+from components.camera_settings import _exposure_names, _gain_range, clean_gain, _GAIN_STEP, _ir_filter_names
 from components.datetime_picker import date_picker_input, time_picker_input
 from components.i18n import t
 from components.native_schedule import schedule_tz
@@ -131,7 +131,7 @@ def _find_conflict(new_tk: dict, existing: list[dict]) -> dict | None:
 def _new_task_defaults(dwarf_type: str, tz) -> dict:
     exposures = _exposure_names("tele", dwarf_type)
     filters = _ir_filter_names(dwarf_type)
-    gain_min, _gain_max = _gain_range("tele")
+    gain_min, _gain_max = _gain_range("tele", "")
     return {
         "name": "",
         "ra": "",
@@ -434,7 +434,7 @@ def build_schedule_editor(session) -> None:
 
     with ui.row().classes("w-full gap-2"):
         exposure_input = ui.select(_exposure_names("tele", dwarf_type), value=draft["shutterName"], label=t("prog_exposure")).classes("flex-1")
-        gain_min, gain_max = _gain_range("tele")
+        gain_min, gain_max = _gain_range("tele", "", session.dwarf_uid)
         gain_input = ui.number(t("prog_gain"), value=int(draft["gainName"]), min=gain_min, max=gain_max, step=_GAIN_STEP).classes("flex-1")
         filter_input = ui.select(_ir_filter_names(dwarf_type), value=draft["filterModeName"], label=t("ir_filter")).classes("flex-1")
 
@@ -493,7 +493,7 @@ def build_schedule_editor(session) -> None:
             "ra": ra_val,
             "dec": dec_val,
             "shutterName": exposure_input.value or "",
-            "gainName": str(int(gain_input.value)),
+            "gainName": str(gain_min if gain_input.value is None else clean_gain(gain_input.value, (gain_min, gain_max))),
             "filterModeName": filter_input.value or "",
             "count": 0,
             "mosaic": bool(mosaic_cb.value),

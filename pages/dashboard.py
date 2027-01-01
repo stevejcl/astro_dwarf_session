@@ -102,7 +102,7 @@ def build_dashboard_page() -> None:
                 with ui.column().classes("gap-0"):
                     ui.label("Astro Dwarf Session").classes("ads-kicker")   # shown by themes with titles
                     ui.label(t("my_dwarfs")).classes("text-xl")
-                with ui.row().classes("items-center gap-1"):
+                with ui.row().classes("ads-header-actions items-center gap-1"):
                     # TODO: move this into a proper Settings page once one
                     # exists (see dwarfium-scope-archive's pattern in
                     # pages/astro_settings.py) - a bare toggle in the

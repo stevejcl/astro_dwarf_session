@@ -7,12 +7,14 @@ of the view that re-renders every ~2s on every poll tick, an open
 dropdown or a gain field mid-edit would get torn down and rebuilt out
 from under the user's cursor.
 
-V3 has NO "GET" command for these params (see dwarf_utils.py's docstring
-above perform_read_exposure_v3) - the firmware only BROADCASTS the
-current value via notifications, cached in
-session.client_instance.cameraParamsDwarf. perform_read_exposure_v3()/
-perform_read_gain_v3() read this cache directly (no network call), so
-reading here is cheap - it's only the WRITE side (perform_set_astro_*)
+V3 has NO WebSocket "GET" command for these params (see dwarf_utils.py's
+docstring above perform_read_exposure_v3) - the firmware only BROADCASTS
+a value when it changes, cached in
+session.client_instance.cameraParamsDwarf: empty fields after a connection,
+and a reload button that did nothing (user-reported Jan 2027). The current
+values are therefore read with the Dwarf's HTTP API, when the section is
+built and by the reload button; the cache fills what it doesn't give. It's
+only the WRITE side (perform_set_astro_*)
 that needs run.io_bound() and the shared command-slot lock, same as
 every other command in this app (see components/connection_health.py's
 CONCURRENCY NOTE for why that lock exists)."""
@@ -37,11 +39,12 @@ from dwarf_python_api.lib.data_wide_utils import (
 from dwarf_python_api.lib.dwarf_utils import (
     PARAM_ID_ASTRO_EXPOSURE,
     PARAM_ID_ASTRO_GAIN,
+    PARAM_ID_ASTRO_IR_FILTER_TELE,
     PARAM_ID_ASTRO_WIDE_EXPOSURE,
     PARAM_ID_ASTRO_WIDE_GAIN,
     PARAM_ID_ASTRO_STACK_COUNT_TELE,
     PARAM_ID_ASTRO_STACK_COUNT_WIDE,
-    perform_read_exposure_v3,
+    perform_read_camera_params_http_v3,
     perform_read_gain_v3,
     perform_set_astro_exposure_by_name_v3,
     perform_set_astro_gain_v3,
@@ -177,6 +180,61 @@ def _gain_range(camera: str) -> tuple[int, int]:
     return _WIDE_GAIN_RANGE if camera == "wide" else _TELE_GAIN_RANGE
 
 
+def _name_at(table, index) -> str | None:
+    return next((v["name"] for v in table.values if v["index"] == index), None)
+
+
+def _cached_values(session, camera: str, dwarf_type: str) -> dict:
+    """Exposure, gain, IR filter (tele) and number of frames the Dwarf has
+    broadcast since the connection - None for one not received. No request."""
+    wide = camera == "wide"
+    exposure_id, gain_id = _param_ids(camera)
+
+    def cached(param_id):
+        info = perform_read_gain_v3(param_id=param_id, session=session)   # the raw value of any parameter
+        return info["value"] if info else None
+
+    return {
+        "exposure": _name_at(_exposure_table(camera, dwarf_type), cached(exposure_id)),
+        "gain": cached(gain_id),
+        "filter": None if wide else _name_at(_ir_filter_table(dwarf_type), cached(PARAM_ID_ASTRO_IR_FILTER_TELE)),
+        "count": cached(PARAM_ID_ASTRO_STACK_COUNT_WIDE if wide else PARAM_ID_ASTRO_STACK_COUNT_TELE),
+    }
+
+
+def _values_from_http(params: dict, camera: str, dwarf_type: str) -> dict:
+    """The same four values out of perform_read_camera_params_http_v3()."""
+    cam_id = 1 if camera == "wide" else 0
+    cam = (params.get("cameras") or {}).get(cam_id) or {}
+    exposure = cam.get("exposure") or {}
+    table = _exposure_table(camera, dwarf_type)
+    name = _name_at(table, exposure.get("value"))
+    if name is None and exposure.get("name") in [v["name"] for v in table.values]:
+        name = exposure["name"]
+    return {
+        "exposure": name,
+        "gain": (cam.get("gain") or {}).get("value"),
+        "filter": None if cam_id else _name_at(_ir_filter_table(dwarf_type), cam.get("filterType")),
+        "count": ((params.get("tech_settings") or {}).get(cam_id) or {}).get("stackCount"),
+    }
+
+
+async def _read_from_dwarf(session, dwarf_type: str) -> dict | None:
+    """The astro settings asked to the Dwarf itself (HTTP API, as the display
+    source and the watch page do; no WebSocket command, no command slot).
+    None when it doesn't answer, is not connected, or is a Dwarf II running a
+    program (HTTP requests during its capture crashed it in the field)."""
+    from components import scheduler_runner
+
+    if not session.is_connected or (dwarf_type == "2" and scheduler_runner.is_running(session.dwarf_uid)):
+        return None
+    params = await run.io_bound(perform_read_camera_params_http_v3, _ASTRO_MODE_ID, session=session)
+    return params if isinstance(params, dict) and params.get("cameras") else None
+
+
+# shootingMode id of the astro mode (the one whose settings are shown here)
+_ASTRO_MODE_ID = 2
+
 # app.storage.user, one per camera: its block is unfolded or folded (default)
 _OPEN_KEYS = {"tele": "camera_settings_open_tele", "wide": "camera_settings_open_wide"}
 
@@ -184,19 +242,52 @@ _OPEN_KEYS = {"tele": "camera_settings_open_tele", "wide": "camera_settings_open
 def build_camera_settings(session) -> None:
     """Call once, inline in the page - not inside a periodically
     refreshed container. One block per camera (tele, wide), folded on its
-    own, each with its exposure, gain and number of frames, plus a manual
-    reload button (since values are a firmware-pushed cache, not something
-    we poll automatically here)."""
+    own, each with its exposure, gain and number of frames, plus a reload
+    button. Shown at once with what the Dwarf has broadcast (often nothing
+    right after the connection), then completed with the values read from
+    the Dwarf."""
     dwarf_type = config_to_dwarf_id_str(session.config.dwarf_model_id) or "2"
-    _camera_block(session, "tele", dwarf_type)
-    _camera_block(session, "wide", dwarf_type)
+    blocks = [_camera_block(session, camera, dwarf_type) for camera in ("tele", "wide")]
+
+    async def _first_read() -> None:
+        params = await _read_from_dwarf(session, dwarf_type)
+        if params is not None:
+            for show in blocks:
+                show(params)
+
+    ui.timer(0.5, _first_read, once=True)
 
 
-def _camera_block(session, camera: str, dwarf_type: str) -> None:
+def _camera_block(session, camera: str, dwarf_type: str):
+    """Returns show(params), which puts values read from the Dwarf in the fields."""
     # Foldable, like the actions and the positioning. The choice is kept per
     # browser: these blocks are rebuilt after every (re)connection.
     key = _OPEN_KEYS[camera]
     name = t("camera_tele") if camera == "tele" else t("camera_wide")
+
+    def _show(params: dict) -> None:
+        if container.is_deleted:
+            return
+        broadcast = _cached_values(session, camera, dwarf_type)
+        read = _values_from_http(params, camera, dwarf_type)
+        values = {k: v if v is not None else broadcast[k] for k, v in read.items()}
+        # Rebuilt, not set_value(): that would send the values back to the Dwarf
+        container.clear()
+        with container:
+            _camera_row(session, camera, dwarf_type, values)
+
+    async def _reload() -> None:
+        reload_button.props("loading")
+        try:
+            params = await _read_from_dwarf(session, dwarf_type)
+        finally:
+            reload_button.props(remove="loading")
+        if params is None:
+            ui.notify(t("camera_settings_not_read"), type="warning")
+            return
+        _show(params)
+        ui.notify(t("camera_settings_read"), type="positive")
+
     with ui.card().classes("ads-form-card ads-camera-settings w-full"), ui.expansion(
         f"{t('camera_settings')} - {name}", icon="tune", value=app.storage.user.get(key, False),
         on_value_change=lambda e: app.storage.user.__setitem__(key, bool(e.value)),
@@ -206,40 +297,26 @@ def _camera_block(session, camera: str, dwarf_type: str) -> None:
                 "ads-form-sections w-full"
             )
             with container:
-                _camera_row(session, camera, dwarf_type)
+                _camera_row(session, camera, dwarf_type, _cached_values(session, camera, dwarf_type))
             with ui.row().classes("ads-form-header w-full"):
                 ui.space()
-                ui.button(
-                    icon="refresh",
-                    on_click=lambda: _reload(session, camera, dwarf_type, container),
-                ).props("flat round dense").classes(
+                reload_button = ui.button(icon="refresh", on_click=_reload).props("flat round dense").classes(
                     "ads-form-refresh"
-                )
+                ).tooltip(t("camera_settings_reload"))
+    return _show
 
 
-def _reload(session, camera: str, dwarf_type: str, container: ui.column) -> None:
-    """Manual re-sync from the cache - the only way values here change
-    without the user's own edit, since this section isn't on the
-    auto-refresh loop (see module docstring for why)."""
-    container.clear()
-    with container:
-        _camera_row(session, camera, dwarf_type)
-
-
-def _camera_row(session, camera: str, dwarf_type: str) -> None:
-    exposure_param_id, gain_param_id = _param_ids(camera)
-    exposure_info = perform_read_exposure_v3(
-        param_id=exposure_param_id, dwarf_id=dwarf_type, session=session
-    )
-    gain_info = perform_read_gain_v3(param_id=gain_param_id, session=session)
+def _camera_row(session, camera: str, dwarf_type: str, values: dict) -> None:
     gain_min, gain_max = _gain_range(camera)
+    exposures = _exposure_names(camera, dwarf_type)
+    filters = _ir_filter_names(dwarf_type)
 
     with ui.column().classes("ads-form-section w-full"):
         with ui.element("div").classes("ads-form-grid"):
 
             ui.select(
-                _exposure_names(camera, dwarf_type),
-                value=exposure_info["name"] if exposure_info else None,
+                exposures,
+                value=values["exposure"] if values["exposure"] in exposures else None,
                 label=t("exposure"),
                 on_change=lambda e, cam=camera: _handle_set_exposure(
                     session, cam, dwarf_type, e.value
@@ -248,7 +325,7 @@ def _camera_row(session, camera: str, dwarf_type: str) -> None:
 
             ui.number(
                 label=t("gain"),
-                value=int(gain_info["value"]) if gain_info else None,
+                value=values["gain"],
                 min=gain_min,
                 max=gain_max,
                 step=_GAIN_STEP,
@@ -257,8 +334,8 @@ def _camera_row(session, camera: str, dwarf_type: str) -> None:
 
             if camera == "tele":
                 ui.select(
-                    _ir_filter_names(dwarf_type),
-                    value=None,
+                    filters,
+                    value=values["filter"] if values["filter"] in filters else None,
                     label=t("ir_filter"),
                     on_change=lambda e: _handle_set_ir_filter(session, dwarf_type, e.value),
                 ).classes("ads-form-field").props("outlined dense")
@@ -266,11 +343,9 @@ def _camera_row(session, camera: str, dwarf_type: str) -> None:
             # Number of frames of a capture started from the Actions (user-
             # requested Oct 2026), of this camera. Sent on Enter / leaving the
             # field, not at each keystroke.
-            count_param_id = PARAM_ID_ASTRO_STACK_COUNT_TELE if camera == "tele" else PARAM_ID_ASTRO_STACK_COUNT_WIDE
-            count_info = perform_read_gain_v3(param_id=count_param_id, session=session)
             count_input = ui.number(
                 label=t("stack_count"),
-                value=int(count_info["value"]) if count_info else None,
+                value=values["count"],
                 min=1,
                 max=999,
                 step=1,

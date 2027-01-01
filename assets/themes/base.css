@@ -476,7 +476,7 @@
 
 .ads-session-instruments {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));   /* always the four on one line */
     gap: 10px;
     width: 100%;
     min-width: 0;
@@ -517,23 +517,10 @@
     overflow-wrap: anywhere;
 }
 
-@container adspage (min-width: 340px) {
-    .ads-session-instruments {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@container adspage (min-width: 820px) {
-    .ads-session-instruments {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-/* On a phone: the four instruments in one low row, so that the camera image
-   is higher on the screen */
-@container adspage (max-width: 600px) {
+/* On a phone, upright or lying down: a low row, so that the camera image is
+   higher on the screen */
+@container adspage (max-width: 819.98px) {
     .ads-session .ads-session-instruments {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 6px;
         align-items: stretch;
     }
@@ -558,6 +545,54 @@
         font-size: .68rem;
         line-height: 1.15;
         overflow-wrap: break-word;
+    }
+}
+
+@media (max-height: 500px) {
+    .ads-session .ads-session-instruments {
+        gap: 6px;
+        align-items: stretch;
+    }
+
+    .ads-session .ads-session-instruments .ads-instrument-card {
+        justify-content: flex-start;
+        gap: 2px;
+        min-height: 0;
+        padding: 6px 2px;
+    }
+
+    .ads-session .ads-session-instruments .ads-instrument-icon {
+        font-size: 1.1rem;
+    }
+
+    .ads-session .ads-session-instruments .ads-instrument-value {
+        font-size: .95rem;
+        line-height: 1.2;
+    }
+
+    .ads-session .ads-session-instruments .ads-instrument-label {
+        font-size: .68rem;
+        line-height: 1.15;
+        overflow-wrap: break-word;
+    }
+}
+
+
+/* Home page on a phone: all the buttons of the header on one line */
+@container adspage (max-width: 600px) {
+    .ads-header-actions {
+        flex-wrap: nowrap !important;
+        justify-content: space-between;
+        gap: 2px;
+        width: 100%;
+    }
+
+    .ads-header-actions .q-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: 44px;
+        min-height: 40px;
+        padding: 0;
     }
 }
 

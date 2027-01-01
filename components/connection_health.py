@@ -127,6 +127,8 @@ from dwarf_python_api.lib.dwarf_utils import (
 # sends a real command to the device, unlike the cheap in-memory status
 # reads (get_client_status) used for the rest of the polling.
 _CHECK_INTERVAL_S = 12.0
+# How long a change of a setting waits for the command being sent
+_SLOT_WAIT_S = 6.0
 
 # If a check has been running (unresolved) for longer than this, treat
 # the session as disconnected FOR DISPLAY PURPOSES already, rather than
@@ -315,6 +317,23 @@ def acquire_with_priority(dwarf_uid: str, caller: str = "?") -> bool:
     the race against this module's own periodic check."""
     mark_priority_pending(dwarf_uid)
     try:
+        return try_acquire_command_slot(dwarf_uid, caller=caller)
+    finally:
+        clear_priority_pending(dwarf_uid)
+
+
+async def wait_for_command_slot(dwarf_uid: str, caller: str = "?", timeout: float = _SLOT_WAIT_S) -> bool:
+    """acquire_with_priority(), waiting for a short command to end first: the
+    periodic health check, sent soon after the page opens, made the first
+    change of a setting refused (user-reported Jan 2027). A program holds the
+    slot until its end: refused at once."""
+    from components import scheduler_runner  # local import - imports this module
+
+    until = time.monotonic() + timeout
+    mark_priority_pending(dwarf_uid)   # no new health check meanwhile
+    try:
+        while is_busy(dwarf_uid) and not scheduler_runner.is_running(dwarf_uid) and time.monotonic() < until:
+            await asyncio.sleep(0.1)
         return try_acquire_command_slot(dwarf_uid, caller=caller)
     finally:
         clear_priority_pending(dwarf_uid)

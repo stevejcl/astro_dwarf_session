@@ -353,8 +353,18 @@ def _camera_row(session, camera: str, dwarf_type: str, values: dict) -> None:
             ).classes("ads-form-field" if camera == "tele" else "ads-form-field ads-form-field-wide").props(
                 "outlined dense"
             ).tooltip(t("stack_count_hint"))
+            # Only once edited: the field shows the Dwarf's own count, leaving it
+            # untouched must send nothing
+            edited = {"value": False}
+            count_input.on_value_change(lambda _e: edited.update(value=True))
+
+            async def _send_count() -> None:
+                if edited["value"]:
+                    edited["value"] = False
+                    await _handle_set_stack_count(session, camera, count_input.value)
+
             for event in ("blur", "keydown.enter"):
-                count_input.on(event, lambda _e, field=count_input: _handle_set_stack_count(session, camera, field.value))
+                count_input.on(event, _send_count)
 
 
 async def _handle_set_exposure(session, camera: str, dwarf_type: str, name) -> None:

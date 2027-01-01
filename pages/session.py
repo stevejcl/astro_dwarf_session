@@ -84,6 +84,11 @@ def _safe_notify(message: str, type: str = "info") -> None:  # noqa: A002 (keeps
         pass
 
 
+def _connection_of(session) -> tuple:
+    """Changes each time the Dwarf is connected, reconnected or dropped."""
+    return session.is_connected, session.client_instance if session.is_connected else None
+
+
 def _connection_color(connected: bool) -> str:
     return "positive" if connected else "negative"
 
@@ -1014,12 +1019,16 @@ def build_session_page() -> None:
             # tick like session_view.
             camera_settings_container = ui.column().classes("w-full")
 
+            # The connection these settings were built for, see poll()
+            settings_link = [None]
+
             def refresh_camera_settings() -> None:
                 camera_settings_container.clear()
                 try:
                     current_session = get_manager().get(dwarf_uid)
                 except KeyError:
                     return
+                settings_link[0] = _connection_of(current_session)
                 if current_session.is_connected:
                     with camera_settings_container:
                         build_camera_settings(current_session)
@@ -1249,6 +1258,12 @@ def build_session_page() -> None:
                     return
                 session_view.refresh()
                 raw_button.set_visibility(raw_shots.capture_ready(session))
+
+                # Connected or dropped otherwise than with this page's own
+                # buttons (auto-reconnect, dashboard, another tab): the
+                # settings followed only a reload of the page
+                if settings_link[0] != _connection_of(session):
+                    refresh_camera_settings()
 
                 # Hide Camera Settings while a program is actively
                 # running (user-requested, Sep 2026): it's not relevant

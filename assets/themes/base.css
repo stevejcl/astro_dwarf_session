@@ -267,15 +267,28 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Respond to actual card width, not screen width */
-@container ads-device-card (max-width: 360px) {
-    .ads-device-card-idle-layout {
-        flex-direction: column;
+/* Respond to actual card width, not screen width. Narrow card (phone): the
+   information stays at the right of the picture, connected or not, and the
+   picture is smaller, so that more Dwarfs fit on the screen. */
+@container ads-device-card (max-width: 480px) {
+    .ads-device-card :is(.ads-device-card-idle-layout, .ads-device-card-disconnected) {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
         align-items: center;
+        gap: 16px;
+        text-align: left;
     }
 
-    .ads-device-card-idle .ads-device-card-telemetry {
-        align-items: center;
+    .ads-device-card :is(.ads-device-card-idle-layout, .ads-device-card-disconnected) > .q-img {
+        flex: none;
+        width: 104px;
+        height: 104px;
+    }
+
+    .ads-device-card .ads-device-card-idle .ads-device-card-telemetry {
+        align-items: flex-start;
+        gap: 4px;
     }
 }
 

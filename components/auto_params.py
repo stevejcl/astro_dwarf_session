@@ -24,6 +24,8 @@ import dwarf_python_api.proto.protocol_pb2 as protocol
 from dwarf_python_api.lib.dwarf_session_socket import _send_socket
 from dwarf_python_api.lib.dwarf_utils import perform_get_param_and_setting_http
 
+from components import exposure_table_check
+
 ASTRO_MODE_ID = 2   # shootingMode id of the astro mode
 _CMD_SET_AUTO_PARAMS = 16706
 _CHECKS = 4
@@ -34,7 +36,10 @@ def read_astro_settings(session) -> dict | None:
     """The "data" of the astro mode's getParamAndSetting, or None. Blocking."""
     raw = perform_get_param_and_setting_http(ASTRO_MODE_ID, session=session)
     data = raw.get("data") if isinstance(raw, dict) else None
-    return data if isinstance(data, dict) and data.get("cameraParams") else None
+    if not isinstance(data, dict) or not data.get("cameraParams"):
+        return None
+    exposure_table_check.check(session, data)
+    return data
 
 
 def _switches(data: dict, camera: str) -> list[dict]:

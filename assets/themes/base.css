@@ -661,6 +661,12 @@
 /* The camera settings fold: the expansion has its own paddings */
 .ads-camera-settings { padding: 0; }
 .ads-camera-settings-expansion .q-expansion-item__content { padding: 4px 12px 8px; }
+/* Phone: room for the title next to the buttons of the header */
+@container ads-form (max-width: 360px) {
+    .ads-camera-settings-expansion .q-item__section--avatar { min-width: 36px; }
+    .ads-camera-settings-expansion .q-item { padding-left: 12px; padding-right: 10px; }
+    .ads-camera-settings-expansion .q-item__section--side { padding-left: 6px; }
+}
 
 .ads-form-body,
 .ads-form-sections {

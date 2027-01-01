@@ -139,22 +139,25 @@ def _build_preview(cam_config: dict, url: str, rtsp_url: str, show_links: bool) 
             rtsp_container.set_visibility(False)
 
             if show_links:
-                with ui.row().classes("ads-camera-links items-center gap-2 w-full mt-1"):
-                    ui.input(value=url).props("readonly dense").classes("flex-1")
-                    ui.button(
-                        icon="content_copy",
-                        on_click=lambda u=url: ui.run_javascript(f"navigator.clipboard.writeText('{u}')"),
-                    ).props("flat dense round")
-                    ui.button(
-                        icon="open_in_new",
-                        on_click=lambda u=url: ui.navigate.to(u, new_tab=True),
-                    ).props("flat dense round")
-                with ui.row().classes("ads-camera-links items-center gap-2 w-full"):
-                    ui.input(value=rtsp_url).props("readonly dense").classes("flex-1")
-                    ui.button(
-                        icon="content_copy",
-                        on_click=lambda u=rtsp_url: ui.run_javascript(f"navigator.clipboard.writeText('{u}')"),
-                    ).props("flat dense round")
+                # Folded: on a phone the two addresses pushed the actions
+                # a long way under the image
+                with ui.expansion(t("stream_addresses"), icon="link").props("dense").classes("ads-camera-addresses w-full"):
+                    with ui.row().classes("ads-camera-links items-center gap-2 w-full mt-1"):
+                        ui.input(value=url).props("readonly dense").classes("flex-1")
+                        ui.button(
+                            icon="content_copy",
+                            on_click=lambda u=url: ui.run_javascript(f"navigator.clipboard.writeText('{u}')"),
+                        ).props("flat dense round")
+                        ui.button(
+                            icon="open_in_new",
+                            on_click=lambda u=url: ui.navigate.to(u, new_tab=True),
+                        ).props("flat dense round")
+                    with ui.row().classes("ads-camera-links items-center gap-2 w-full"):
+                        ui.input(value=rtsp_url).props("readonly dense").classes("flex-1")
+                        ui.button(
+                            icon="content_copy",
+                            on_click=lambda u=rtsp_url: ui.run_javascript(f"navigator.clipboard.writeText('{u}')"),
+                        ).props("flat dense round")
 
     return _PreviewHandles(
         cam_id=cam_config["cam_id"],

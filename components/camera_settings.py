@@ -18,7 +18,7 @@ every other command in this app (see components/connection_health.py's
 CONCURRENCY NOTE for why that lock exists)."""
 from __future__ import annotations
 
-from nicegui import run, ui
+from nicegui import app, run, ui
 
 from dwarf_python_api.get_config_data import config_to_dwarf_id_str
 from dwarf_python_api.lib.data_utils import (
@@ -176,6 +176,10 @@ def _gain_range(camera: str) -> tuple[int, int]:
     return _WIDE_GAIN_RANGE if camera == "wide" else _TELE_GAIN_RANGE
 
 
+# app.storage.user: the section is unfolded or folded (default)
+_OPEN_KEY = "camera_settings_open"
+
+
 def build_camera_settings(session) -> None:
     """Call once, inline in the page - not inside a periodically
     refreshed container. Renders two rows (tele, wide), each with an
@@ -184,23 +188,25 @@ def build_camera_settings(session) -> None:
     poll automatically here)."""
     dwarf_type = config_to_dwarf_id_str(session.config.dwarf_model_id) or "2"
 
-    with ui.card().classes("ads-form-card ads-camera-settings w-full"):
+    # Foldable, like the actions and the positioning. The choice is kept per
+    # browser: this section is rebuilt after every (re)connection.
+    with ui.card().classes("ads-form-card ads-camera-settings w-full"), ui.expansion(
+        t("camera_settings"), icon="tune", value=app.storage.user.get(_OPEN_KEY, False),
+        on_value_change=lambda e: app.storage.user.__setitem__(_OPEN_KEY, bool(e.value)),
+    ).classes("ads-camera-settings-expansion w-full"):
         with ui.column().classes("ads-form-body w-full"):
+            container = ui.column().classes(
+                "ads-form-sections w-full"
+            )
+            _render_rows(session, dwarf_type, container)
             with ui.row().classes("ads-form-header w-full"):
-                ui.label(t("camera_settings")).classes(
-                    "ads-form-title text-sm text-grey-6 ads-inner-title"
-                )
+                ui.space()
                 ui.button(
                     icon="refresh",
                     on_click=lambda: _reload(session, dwarf_type, container),
                 ).props("flat round dense").classes(
                     "ads-form-refresh"
                 )
-
-            container = ui.column().classes(
-                "ads-form-sections w-full"
-            )
-            _render_rows(session, dwarf_type, container)
 
 
 def _render_rows(session, dwarf_type: str, container: ui.column) -> None:

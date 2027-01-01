@@ -70,3 +70,7 @@ body.body--dark {
     --ads-mosaic-box-bg: #101d2b;
     --ads-mosaic-box-border: #46637d;
 }
+
+/* The background of the pages, as set by components/theme.py */
+:root { --ads-page-bg: #eef1f5; }
+body.body--dark { --ads-page-bg: #121212; }

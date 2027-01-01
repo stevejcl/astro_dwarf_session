@@ -58,6 +58,43 @@
     }
 }
 
+/* A camera view is open (Tele or Wide): what acts on the image comes next to it,
+   the camera settings go last. Wide window: the image on the left, actions then
+   positioning then camera settings on the right; the image stays in sight while
+   the right column scrolls. Narrow: the same order, under the image, which stays
+   at the top of the screen. Only CSS:
+   nothing is rebuilt, what is unfolded stays so. */
+.ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) .ads-stage-actions { order: 2; }
+.ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) .ads-stage-position { order: 3; }
+.ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) .ads-stage-side { order: 4; }
+
+@container adspage (min-width: 820px) {
+    .ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) { grid-template-rows: auto auto 1fr; }
+    .ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) :is(.ads-stage-left, .ads-stage-right) { display: contents; }
+    .ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) .ads-stage-main {
+        grid-column: 1; grid-row: 1 / span 3; position: sticky; top: .5rem;
+    }
+    .ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) :is(.ads-stage-actions, .ads-stage-position, .ads-stage-side) {
+        grid-column: 2; margin-top: 0;
+    }
+}
+
+/* Phone held upright, one camera open: its image stays at the top, the titles
+   above it scroll away (--ads-stage-stick: their height). Not with both cameras
+   or the stream addresses unfolded: too tall, the actions would be hidden. */
+@media (min-height: 600px) {
+    @container adspage (max-width: 819.98px) {
+        .ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) { display: flex; flex-direction: column; }
+        .ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded):has(.ads-camera-expansion.q-expansion-item--collapsed):not(:has(.ads-camera-addresses.q-expansion-item--expanded)) .ads-stage-main {
+            position: sticky;
+            top: calc(-1 * var(--ads-stage-stick, 0px));
+            z-index: 2;
+            padding-bottom: 6px;
+            background: var(--ads-page-bg);
+        }
+    }
+}
+
 /* The four instruments (battery, temperature, free / total storage) */
 .ads-instruments { width: 100%; gap: .5rem; }
 
@@ -110,6 +147,28 @@
 .ads-action-danger {
     grid-column: 1 / -1;
 }
+/* Next to an open camera view the actions are in two columns, more compact, so
+   that they fit in the height of the window */
+.ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) .ads-action-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+    gap: 6px;
+}
+@container actions-panel (max-width: 419px) {
+    .ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) .ads-action-expansion :is(.q-expansion-item__content, .nicegui-expansion-content) { padding: 4px; }
+    .ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) .ads-action-btn .q-icon { font-size: 18px; margin-right: 6px; }
+}
+@container actions-panel (min-width: 420px) {
+    .ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) .ads-action-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    }
+}
+.ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) .ads-action-btn {
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.25;
+}
+.ads-stage:has(.ads-camera-expansion.q-expansion-item--expanded) .ads-action-btn .q-icon { margin-right: 8px; }
+
 /* Camera settings hidden (not connected, program running): its column goes
    too, otherwise the empty block still takes its gap */
 .ads-stage-side:has(> .ads-panel.hidden) { display: none; }
@@ -543,10 +602,13 @@
         gap: 4px;
     }
 
-    .ads-camera-links .q-field {
-        flex-basis: 100%;
-    }
+    /* address and its buttons on one line: the actions are closer to the image */
+    .ads-camera-links { flex-wrap: nowrap; }
 }
+
+
+.ads-camera-addresses .q-item { min-height: 32px; padding: 2px 4px; }
+.ads-camera-addresses :is(.q-expansion-item__content, .nicegui-expansion-content) { padding: 0; }
 
 
 /* Shared application forms */
@@ -560,6 +622,10 @@
     container-type: inline-size;
     container-name: ads-form;
 }
+
+/* The camera settings fold: the expansion has its own paddings */
+.ads-camera-settings { padding: 0; }
+.ads-camera-settings-expansion .q-expansion-item__content { padding: 4px 12px 8px; }
 
 .ads-form-body,
 .ads-form-sections {

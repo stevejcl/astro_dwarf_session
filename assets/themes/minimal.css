@@ -4,4 +4,4 @@
 .ads-panel-head { display: none; }
 
 /* Space above the actions so the two columns end together (collapsed blocks) */
-:root { --ads-stage-align: 11px; }
+:root { --ads-stage-align: 11px; --ads-stage-stick: 56px; }

@@ -419,6 +419,7 @@ TRANSLATIONS: dict[str, str] = {
     "logs_autoscroll":              "Auto-scroll",
     "logs_empty":                   "No matching log lines yet.",
     "camera_stream_http_not_available": "Not available right now - the tele camera is in live view (RTSP), not stacking mode. This appears automatically once an astro session starts.",
+    "stream_addresses":             "Stream addresses",
     "display_source_label":         "Preview:",
     "display_source_stacked":       "Stacked",
     "display_source_last_frame":    "Last frame",

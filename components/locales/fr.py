@@ -419,6 +419,7 @@ TRANSLATIONS: dict[str, str] = {
     "logs_autoscroll":              "D\u00e9filement automatique",
     "logs_empty":                   "Aucune ligne correspondante pour l'instant.",
     "camera_stream_http_not_available": "Non disponible pour l'instant - le tele est en vue directe (RTSP), pas en mode stacking. Cet aper\u00e7u appara\u00eet automatiquement d\u00e8s qu'une session astro d\u00e9marre.",
+    "stream_addresses":             "Adresses des flux",
     "display_source_label":         "Aper\u00e7u :",
     "display_source_stacked":       "Empil\u00e9e",
     "display_source_last_frame":    "Derni\u00e8re prise",

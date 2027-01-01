@@ -355,6 +355,7 @@ TRANSLATIONS: dict[str, str] = {
     'logs_autoscroll': 'Automatisch scrollen',
     'logs_empty': 'Nog geen overeenkomende logregels.',
     'camera_stream_http_not_available': 'Momenteel niet beschikbaar: de telecamera staat in livebeeldmodus (RTSP), niet in stapelmodus. Dit verschijnt automatisch zodra een astronomische sessie begint.',
+    "stream_addresses": "Streamadressen",
     'display_source_label': 'Voorbeeld:',
     'display_source_stacked': 'Gestapeld',
     'display_source_last_frame': 'Laatste beeld',
